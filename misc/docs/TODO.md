@@ -11,6 +11,26 @@ Random notes on todo items
   notifyAllPlayers, so when the acting player is the one being updated their whole hand playability
   (card ids + info) is broadcast to everyone. State args were fixed separately via `_private`.
 
+## Studio build warnings (v261215-0159)
+
+Build passes with 21 warnings; the red-flagged one may become blocking like the preference controls did.
+
+* [ ] (red flag) mysql_fetch_assoc: PGameBasic.php getNextMoveId, DbTokens.php (8 sites), DbMachine.php:320, :438
+* [ ] APP_DbObject base class: DbTokens.php:21, DbMachine.php:43
+* [ ] table.game.php require_once: PGameBasic.php:8, PGameTokens.php:7; extend Bga\GameFramework\Table
+* [ ] gamestate->table_globals: PGameTokens.php:107; use $this->bga->tableOptions->get
+* [ ] gamestate->state() / state_id(): PGameBasic.php (4 sites)
+* [ ] player_score via SQL: PGameBasic.php dbSetScore / dbSetAuxScore; use $this->bga->playerScore
+* [ ] _() in exception: Operation_nmM.php:267; use clienttranslate
+* [ ] getGameName: terraformingmars.game.php:26, delete
+* [ ] JS ajaxcall: use this.bga.actions.performAction
+* [ ] JS this.prefs: use this.bga.userPreferences.get
+* [ ] JS this.scoreCtrl: use this.bga.playerPanels.getScoreCounter
+* [ ] JS player_board_* access: use this.bga.playerPanels.getElement
+* [ ] obsolete files: version.php, terraformingmars.view.php / .tpl, states 1 and 99
+* [ ] gameinfos: drop is_beta, set exception_on_warning
+* [ ] deprecated images game_icon.png, game_box.png, publisher.png (Game Metadata Manager)
+
 ## Client - Both layouts
 
 

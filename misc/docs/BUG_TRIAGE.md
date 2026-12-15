@@ -60,3 +60,4 @@ Internal record of triaged reports (root cause, fix, test) - never put this deta
 ## Triage run log
 
 - 2026-10-18 (partial, fixes only): searched unresolved report titles and all 66 Confirmed reports (full text) for bugs fixed by 5afe39f (pole and card rule reorder, v261018-2203). Fixed: #220016, #202081, #168636, #189092 (default template). #184677 already Fixed. Not fixed and tracked above: #171254, #173222, #204898, #180335, #225898. Marker not set.
+- 2026-12-14 (partial, undo hang cluster): read #261870, #261880, #262178, #262246, #261663, #258757, #258462; no studio log entries for their tables. Cause matched bga-scholars 1b13795, fixed in a9b5d53, verified in Studio. No report status changed yet (waits for deploy). Marker not set.
