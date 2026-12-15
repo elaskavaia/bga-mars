@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14 (v261215-0159)
+
+- Fixed game hanging on "Updating game situation" after Undo (#258462)
+- Game preferences are now in the standard BGA preferences menu
+
 ## 2026-10-18 (v261018-2203)
 
 - Fixed Undo button missing after drafting while others still choose (#184677)
