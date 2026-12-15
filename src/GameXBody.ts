@@ -930,31 +930,6 @@ class GameXBody extends GameTokens {
     return true;
   }
 
-  refaceUserPreference(pref_id: number, prefNodeParent: HTMLElement, prefDivId: string) {
-    // can override to change apperance
-    //console.log("PREF", pref_id);
-    const prefNode = $(prefDivId) as HTMLElement;
-    if (pref_id == LAYOUT_PREF_ID) {
-      const pp = prefNode.parentElement;
-      pp.removeChild($(prefDivId));
-      this.createCustomPreferenceNode(pref_id, prefDivId, pp);
-      return true;
-    }
-    if (pref_id == LIVESCORING_PREF_ID) {
-      // live scoring
-
-      if (this.isLiveScoringDisabled()) {
-        prefNode.setAttribute("disabled", "true");
-        prefNodeParent.classList.add("mr_disabled");
-        prefNodeParent.title = _("This preference has no effect as Live Scoring disabled for this table");
-      } else {
-        prefNodeParent.title = this.getTr(this.prefs[LIVESCORING_PREF_ID].description);
-      }
-      return true;
-    }
-    return false; // return false to hook defaut listener, otherwise return true and you have to hook listener yourself
-  }
-
   createCustomPreferenceNode(pref_id: number, prefDivId: string, pp: HTMLElement) {
     const pref = this.prefs[pref_id];
     const pc = this.createDivNode(prefDivId, "custom_pref " + prefDivId, pp);
@@ -970,10 +945,10 @@ class GameXBody extends GameTokens {
       if (pref.value == v) {
         option.setAttribute("selected", "selected");
       }
-      dojo.connect(option, "onclick", (e: any) => {
+      dojo.connect(option, "onclick", () => {
         pc.querySelectorAll(".custom_pref_option").forEach((node) => node.removeAttribute("selected"));
-        e.target.setAttribute("selected", "selected");
-        this.onChangePreferenceCustom(e);
+        option.setAttribute("selected", "selected");
+        this.bga.userPreferences.set(pref_id, +v);
       });
     }
     return pc;

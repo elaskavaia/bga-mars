@@ -895,8 +895,8 @@ final class GameTest extends TestCase {
     public function testMultiplayer() {
         $m = $this->game();
         $p1 = $m->getPlayerIdByColor(PCOLOR);
-        $m->dbUserPrefs->setPrefValue($p1, MA_PREF_CONFIRM_DRAW, 1);
-        $this->assertEquals(1, $m->dbUserPrefs->getPrefValue($p1, MA_PREF_CONFIRM_DRAW));
+        $m->userPrefs[$p1][MA_PREF_CONFIRM_DRAW] = 1;
+        $this->assertEquals(1, $m->getUserPref($p1, MA_PREF_CONFIRM_DRAW));
         $m->machine->push("draw", 1, 1, PCOLOR, MACHINE_OP_SEQ, "", "multi");
         //$this->assertTrue($m->machine->xtable=== $m->getMultiMachine()->xtable);
 
@@ -2138,6 +2138,15 @@ final class GameTest extends TestCase {
 
         $this->expectExceptionMessage("Advanced Pass is not scheduled");
         $game->action_passauto_undo();
+    }
+
+    public function testUserPrefFallsBackToDefault() {
+        $game = $this->game();
+        $player_id = $game->getPlayerIdByColor(PCOLOR);
+        $this->assertEquals(1, $game->getUserPref($player_id, MA_PREF_CONFIRM_TURN));
+        $game->userPrefs[$player_id][MA_PREF_CONFIRM_TURN] = 0;
+        $this->assertEquals(0, $game->getUserPref($player_id, MA_PREF_CONFIRM_TURN));
+        $this->assertEquals(0, $game->getUserPref(1, MA_PREF_CONFIRM_TURN));
     }
 
     /** BGA #258462: the framework undoRestorePoint client handler reads bgaPlayerScores[player_id], without it the client hangs */

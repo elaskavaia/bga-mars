@@ -888,22 +888,16 @@ var GameBasics = /** @class */ (function (_super) {
         // re-place fake mini board
         this.destroyDivOtherCopies("player_board_config");
         dojo.place("player_board_config", "player_boards", "first");
-        // move preference in gear tab
-        var userPrefContainerId = "settings-controls-container-prefs";
-        $(userPrefContainerId).setAttribute("data-name", _("Preferences"));
-        for (var index = 100; index <= 199; index++) {
-            var prefDivId = "preference_control_" + index;
-            var element = this.destroyDivOtherCopies(prefDivId);
-            if (element) {
-                var parent_1 = element.parentElement.parentElement;
-                if (parent_1.parentElement.id != userPrefContainerId) {
-                    dojo.place(parent_1, userPrefContainerId);
-                    if (this.refaceUserPreference(index, parent_1, prefDivId) == false) {
-                        // remove the class because otherwise framework will hook its own listener there
-                        parent_1.querySelectorAll(".game_preference_control").forEach(function (node) { return dojo.removeClass(node, "game_preference_control"); });
-                        dojo.connect(parent_1, "onchange", function (e) { return _this.onChangePreferenceCustom(e); });
-                    }
-                }
+        var prefs = $("settings-controls-container-prefs");
+        prefs.setAttribute("data-name", _("Preferences"));
+        if (!$("open_preferences_button")) {
+            prefs.innerHTML = "<div>".concat(_("Game preferences are in the Board Game Arena menu"), "</div>");
+            if ($("ingame_menu")) {
+                var button = dojo.create("a", { id: "open_preferences_button", class: "action-button bgabutton bgabutton_gray", innerHTML: _("Open preferences") }, prefs);
+                dojo.connect(button, "onclick", function (e) {
+                    e.stopPropagation(); // the menu closes on any click that reaches the document
+                    $("ingame_menu").click();
+                });
             }
         }
         // add bug button
@@ -981,74 +975,6 @@ var GameBasics = /** @class */ (function (_super) {
         dialog.setContent(html);
         dialog.show();
         return dialog;
-    };
-    GameBasics.prototype.refaceUserPreference = function (pref_id, node, prefDivId) {
-        // can override to change apperance
-        return false; // return false to hook defaut listener, other return true and you have to hook listener yourself
-    };
-    /**
-     * Control where click is registered has to have matching id (where part will be the pref_id) or have attribute data-pref_id set
-     * @param e Event
-     */
-    GameBasics.prototype.onChangePreferenceCustom = function (e) {
-        var _a;
-        var target = e.target;
-        if (!target.id)
-            return;
-        var match = target.id.match(/^preference_[cf]ontrol_(\d+).*$/);
-        var prefId;
-        if (match) {
-            // Extract the ID and value from the UI control
-            prefId = +match[1];
-        }
-        else {
-            prefId = target.getAttribute("data-pref-id");
-        }
-        if (!prefId)
-            return; // error?
-        var prefValue = +((_a = target.value) !== null && _a !== void 0 ? _a : target.getAttribute("value"));
-        this.remoteCallChangePreferenceCustom(prefId, prefValue);
-    };
-    GameBasics.prototype.remoteCallChangePreferenceCustom = function (pref_id, value) {
-        console.log("ajaxCallChangePreference", pref_id, value);
-        value = parseInt(value);
-        this.prefs[pref_id].value = value;
-        // send to mainsite to update
-        this.ajaxcall("/table/table/changePreference.html", {
-            id: pref_id,
-            value: value,
-            lock: true,
-            game: this.game_name
-        }, this, function (result) {
-            var _this = this;
-            console.log("=> back", result);
-            // send to our game to update per game table
-            this.gamedatas.server_prefs[pref_id] = value;
-            if (pref_id >= 100 && pref_id < 200) {
-                var args = { pref_id: pref_id, pref_value: value, player_id: this.player_id, lock: true };
-                this.remoteCallWrapperUnchecked("changePreference", args, function (err, res) {
-                    if (err)
-                        console.error("changePreference callback failed " + res);
-                    else {
-                        console.log("changePreference sent " + pref_id + "=" + value);
-                        var opname = _this.getTr(_this.prefs[pref_id].name);
-                        var opvalue = _this.getTr(_this.prefs[pref_id].values[value].name);
-                        _this.showMessage(_("Done, preference changed:") + " " + opname + " => " + opvalue, "info");
-                    }
-                });
-            }
-            // this is async to other server send, its ok
-            if (result.status == "reload") {
-                this.showMessage(_("Done, reload in progress..."), "info");
-                window.location.hash = "";
-                window.location.reload();
-            }
-            else {
-                if (result.pref_id == this.GAMEPREFERENCE_DISPLAYTOOLTIPS) {
-                    this.switchDisplayTooltips(result.value);
-                }
-            }
-        });
     };
     GameBasics.prototype.toggleSettings = function () {
         console.log("toggle setting");
@@ -4943,30 +4869,6 @@ var GameXBody = /** @class */ (function (_super) {
             return false;
         return true;
     };
-    GameXBody.prototype.refaceUserPreference = function (pref_id, prefNodeParent, prefDivId) {
-        // can override to change apperance
-        //console.log("PREF", pref_id);
-        var prefNode = $(prefDivId);
-        if (pref_id == LAYOUT_PREF_ID) {
-            var pp = prefNode.parentElement;
-            pp.removeChild($(prefDivId));
-            this.createCustomPreferenceNode(pref_id, prefDivId, pp);
-            return true;
-        }
-        if (pref_id == LIVESCORING_PREF_ID) {
-            // live scoring
-            if (this.isLiveScoringDisabled()) {
-                prefNode.setAttribute("disabled", "true");
-                prefNodeParent.classList.add("mr_disabled");
-                prefNodeParent.title = _("This preference has no effect as Live Scoring disabled for this table");
-            }
-            else {
-                prefNodeParent.title = this.getTr(this.prefs[LIVESCORING_PREF_ID].description);
-            }
-            return true;
-        }
-        return false; // return false to hook defaut listener, otherwise return true and you have to hook listener yourself
-    };
     GameXBody.prototype.createCustomPreferenceNode = function (pref_id, prefDivId, pp) {
         var _this = this;
         var _a;
@@ -4974,22 +4876,26 @@ var GameXBody = /** @class */ (function (_super) {
         var pc = this.createDivNode(prefDivId, "custom_pref " + prefDivId, pp);
         pc.setAttribute("data-pref-id", pref_id + "");
         pp.parentElement.classList.add("custom_pref_pp");
-        for (var v in pref.values) {
+        var _loop_3 = function (v) {
             var optionValue = pref.values[v];
-            var option = this.createDivNode("".concat(prefDivId, "_v").concat(v), "custom_pref_option pref_".concat((_a = optionValue.cssPref) !== null && _a !== void 0 ? _a : ""), pc);
+            var option = this_3.createDivNode("".concat(prefDivId, "_v").concat(v), "custom_pref_option pref_".concat((_a = optionValue.cssPref) !== null && _a !== void 0 ? _a : ""), pc);
             option.setAttribute("value", v);
-            option.innerHTML = this.getTr(optionValue.name);
+            option.innerHTML = this_3.getTr(optionValue.name);
             option.setAttribute("data-pref-id", pref_id + "");
             if (optionValue.description)
-                option.title = this.getTr(optionValue.description); // naive tooltip
+                option.title = this_3.getTr(optionValue.description); // naive tooltip
             if (pref.value == v) {
                 option.setAttribute("selected", "selected");
             }
-            dojo.connect(option, "onclick", function (e) {
+            dojo.connect(option, "onclick", function () {
                 pc.querySelectorAll(".custom_pref_option").forEach(function (node) { return node.removeAttribute("selected"); });
-                e.target.setAttribute("selected", "selected");
-                _this.onChangePreferenceCustom(e);
+                option.setAttribute("selected", "selected");
+                _this.bga.userPreferences.set(pref_id, +v);
             });
+        };
+        var this_3 = this;
+        for (var v in pref.values) {
+            _loop_3(v);
         }
         return pc;
     };
@@ -6468,13 +6374,13 @@ var GameXBody = /** @class */ (function (_super) {
                     this.addActionButton("button_" + opId, _("Confirm") + " " + count, function () { return _this.sendActionResolve(opId, {}, opInfo); });
                 }
                 else {
-                    var _loop_3 = function (i) {
-                        this_3.addActionButton("button_".concat(opId, "_").concat(i), i, function () { return _this.sendActionResolveWithCount(opId, i); });
+                    var _loop_4 = function (i) {
+                        this_4.addActionButton("button_".concat(opId, "_").concat(i), i, function () { return _this.sendActionResolveWithCount(opId, i); });
                     };
-                    var this_3 = this;
+                    var this_4 = this;
                     // counter select stub for now
                     for (var i = from == 0 ? 1 : from; i < count; i++) {
-                        _loop_3(i);
+                        _loop_4(i);
                     }
                     if (count >= 1) {
                         this.addActionButton("button_" + opId + "_max", count + " (" + _("max") + ")", function () {
@@ -6901,23 +6807,23 @@ var GameXBody = /** @class */ (function (_super) {
         }
         var allSkip = true;
         var numops = [];
-        var _loop_4 = function (i) {
+        var _loop_5 = function (i) {
             var opIdS = sortedOps[i];
             var opId = parseInt(opIdS);
             var opInfo = operations[opId];
-            this_4.completeOpInfo(opId, opInfo, xop, sortedOps.length);
+            this_5.completeOpInfo(opId, opInfo, xop, sortedOps.length);
             numops.push(opId);
             var opArgs = opInfo.args;
-            var name_7 = this_4.getButtonNameForOperation(opInfo);
+            var name_7 = this_5.getButtonNameForOperation(opInfo);
             var singleOrFirst = single || (ordered && i == 0);
-            this_4.updateVisualsFromOp(opInfo, opId);
+            this_5.updateVisualsFromOp(opInfo, opId);
             // update screen with activate slots for:
             // - single action
             // - first if ordered
             // - all if choice required (!ordered)
             if (singleOrFirst || !ordered) {
-                this_4.activateSlots(opInfo, singleOrFirst);
-                this_4.updateHandInformation(opInfo.args.info, opInfo.type);
+                this_5.activateSlots(opInfo, singleOrFirst);
+                this_5.updateHandInformation(opInfo.args.info, opInfo.type);
             }
             // if more than one action and they are no ordered add buttons for each
             // xxx add something for remaining ops in ordered case?
@@ -6925,22 +6831,22 @@ var GameXBody = /** @class */ (function (_super) {
                 // temp hack
                 if (opInfo.type === "passauto")
                     return "continue";
-                this_4.addActionButtonColor("button_".concat(opId), name_7, function () { return _this.onOperationButton(opInfo); }, (_b = (_a = opInfo.args) === null || _a === void 0 ? void 0 : _a.args) === null || _b === void 0 ? void 0 : _b.bcolor, opInfo.owner, opArgs.void);
+                this_5.addActionButtonColor("button_".concat(opId), name_7, function () { return _this.onOperationButton(opInfo); }, (_b = (_a = opInfo.args) === null || _a === void 0 ? void 0 : _a.args) === null || _b === void 0 ? void 0 : _b.bcolor, opInfo.owner, opArgs.void);
                 if (opArgs.void) {
-                    $("button_".concat(opId)).title = this_4.extractError(opInfo, _("Operation cannot be executed"));
+                    $("button_".concat(opId)).title = this_5.extractError(opInfo, _("Operation cannot be executed"));
                 }
             }
             if (!ordered && !chooseorder && i == 0) {
                 var tr = void 0;
                 if ((_c = opInfo.args) === null || _c === void 0 ? void 0 : _c.reason) {
-                    tr = this_4.getTr(opInfo.args.reason);
+                    tr = this_5.getTr(opInfo.args.reason);
                 }
                 else if (opInfo.data) {
                     var data = opInfo.data.split(":")[0];
-                    tr = this_4.getTokenName(data);
+                    tr = this_5.getTokenName(data);
                 }
                 if (tr) {
-                    this_4.setMainTitle(" [".concat(tr, "]"), true); // TODO
+                    this_5.setMainTitle(" [".concat(tr, "]"), true); // TODO
                 }
             }
             // add done (skip) when all optional
@@ -6948,9 +6854,9 @@ var GameXBody = /** @class */ (function (_super) {
                 allSkip = false;
             }
         };
-        var this_4 = this;
+        var this_5 = this;
         for (var i = 0; i < sortedOps.length; i++) {
-            _loop_4(i);
+            _loop_5(i);
         }
         if (allSkip && !single) {
             this.addActionButtonColor("button_skip", _("Skip All"), function () { return _this.sendActionSkip.apply(_this, numops); }, "red");
@@ -7013,21 +6919,21 @@ var GameXBody = /** @class */ (function (_super) {
         if (!operations)
             return; // XXX
         var sortedOps = Object.keys(operations);
-        var _loop_5 = function (i) {
+        var _loop_6 = function (i) {
             var opIdS = sortedOps[i];
             var opId = parseInt(opIdS);
             var opInfo = operations[opId];
-            this_5.completeOpInfo(opId, opInfo, args.op, sortedOps.length);
+            this_6.completeOpInfo(opId, opInfo, args.op, sortedOps.length);
             opInfo.ooturn = true;
             var opArgs = opInfo.args;
             if (opArgs.void)
                 return "continue";
-            var name_8 = this_5.getButtonNameForOperation(opInfo);
-            this_5.addActionButtonColor("button_".concat(opId), name_8, function () { return _this.onOperationButton(opInfo, false); }, (_b = (_a = opInfo.args) === null || _a === void 0 ? void 0 : _a.args) === null || _b === void 0 ? void 0 : _b.bcolor, opInfo.owner, opArgs.void);
+            var name_8 = this_6.getButtonNameForOperation(opInfo);
+            this_6.addActionButtonColor("button_".concat(opId), name_8, function () { return _this.onOperationButton(opInfo, false); }, (_b = (_a = opInfo.args) === null || _a === void 0 ? void 0 : _a.args) === null || _b === void 0 ? void 0 : _b.bcolor, opInfo.owner, opArgs.void);
         };
-        var this_5 = this;
+        var this_6 = this;
         for (var i = 0; i < sortedOps.length; i++) {
-            _loop_5(i);
+            _loop_6(i);
         }
     };
     GameXBody.prototype.addUndoButton = function () {

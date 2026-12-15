@@ -12,7 +12,7 @@ class Operation_skipsec extends AbsOperation {
     }
 
     function requireConfirmation() {
-        $pref = (int) $this->game->dbUserPrefs->getPrefValue($this->getPlayerId(), MA_PREF_CONFIRM_TURN);
+        $pref = $this->game->getUserPref($this->getPlayerId(), MA_PREF_CONFIRM_TURN);
         if ($pref) return true;
         return false;
     }

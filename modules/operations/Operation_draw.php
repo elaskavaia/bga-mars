@@ -47,7 +47,7 @@ class Operation_draw extends AbsOperation {
         if ($tag) {
             return false; // draw with tag come from prelude let not confirm that
         }
-        $pref = (int) $this->game->dbUserPrefs->getPrefValue($this->getPlayerId(), MA_PREF_CONFIRM_DRAW);
+        $pref = $this->game->getUserPref($this->getPlayerId(), MA_PREF_CONFIRM_DRAW);
         return $pref;
     }
 

@@ -68,6 +68,7 @@ declare class Counter {
 }
 
 declare class GameGui {
+  bga: { userPreferences: { get(prefId: number): number; set(prefId: number, value: number): void } };
   page_is_unloading: any;
   game_name: string;
   instantaneousMode: boolean;

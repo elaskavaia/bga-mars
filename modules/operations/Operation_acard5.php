@@ -25,7 +25,7 @@ class Operation_acard5 extends AbsOperation {
     }
 
     function requireConfirmation() {
-        $pref = (int) $this->game->dbUserPrefs->getPrefValue($this->getPlayerId(), MA_PREF_CONFIRM_DRAW);
+        $pref = $this->game->getUserPref($this->getPlayerId(), MA_PREF_CONFIRM_DRAW);
         return $pref;
     }
 

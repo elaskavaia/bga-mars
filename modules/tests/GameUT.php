@@ -74,6 +74,11 @@ class GameUT extends terraformingmars {
         return $this->getAllDatas();
     }
 
+    var $userPrefs = [];
+    function readUserPref(int $player_id, int $pref_id): ?int {
+        return $this->userPrefs[$player_id][$pref_id] ?? null;
+    }
+
     var $barriers = [];
     function undoSavepointWithLabel($label = "", $barrier = 1) {
         if ($barrier) {

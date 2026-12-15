@@ -72,7 +72,7 @@ class Operation_turn extends AbsOperation {
 
 
         if ($solo || $secondaction) {
-            $pref = (int) $this->game->dbUserPrefs->getPrefValue($player_id, MA_PREF_CONFIRM_TURN);
+            $pref = $this->game->getUserPref($player_id, MA_PREF_CONFIRM_TURN);
             if ($pref) {
                 $this->game->queue($owner, "confturn");
             }

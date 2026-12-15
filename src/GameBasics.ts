@@ -970,22 +970,16 @@ class GameBasics extends GameGui {
     this.destroyDivOtherCopies("player_board_config");
     dojo.place("player_board_config", "player_boards", "first");
 
-    // move preference in gear tab
-    const userPrefContainerId = "settings-controls-container-prefs";
-    $(userPrefContainerId).setAttribute("data-name", _("Preferences"));
-    for (let index = 100; index <= 199; index++) {
-      const prefDivId = "preference_control_" + index;
-      const element = this.destroyDivOtherCopies(prefDivId);
-      if (element) {
-        let parent = element.parentElement.parentElement;
-        if (parent.parentElement.id != userPrefContainerId) {
-          dojo.place(parent, userPrefContainerId);
-          if (this.refaceUserPreference(index, parent, prefDivId) == false) {
-            // remove the class because otherwise framework will hook its own listener there
-            parent.querySelectorAll(".game_preference_control").forEach((node) => dojo.removeClass(node, "game_preference_control"));
-            dojo.connect(parent, "onchange", (e: any) => this.onChangePreferenceCustom(e));
-          }
-        }
+    const prefs = $("settings-controls-container-prefs");
+    prefs.setAttribute("data-name", _("Preferences"));
+    if (!$("open_preferences_button")) {
+      prefs.innerHTML = `<div>${_("Game preferences are in the Board Game Arena menu")}</div>`;
+      if ($("ingame_menu")) {
+        const button = dojo.create("a", { id: "open_preferences_button", class: "action-button bgabutton bgabutton_gray", innerHTML: _("Open preferences") }, prefs);
+        dojo.connect(button, "onclick", (e: any) => {
+          e.stopPropagation(); // the menu closes on any click that reaches the document
+          $("ingame_menu").click();
+        });
       }
     }
 
@@ -1084,75 +1078,6 @@ class GameBasics extends GameGui {
     return dialog;
   }
 
-  refaceUserPreference(pref_id: number, node: Element, prefDivId: string) {
-    // can override to change apperance
-    return false; // return false to hook defaut listener, other return true and you have to hook listener yourself
-  }
-
-  /**
-   * Control where click is registered has to have matching id (where part will be the pref_id) or have attribute data-pref_id set
-   * @param e Event
-   */
-  onChangePreferenceCustom(e: any): void {
-    const target = e.target;
-    if (!target.id) return;
-    var match = target.id.match(/^preference_[cf]ontrol_(\d+).*$/);
-    let prefId;
-    if (match) {
-      // Extract the ID and value from the UI control
-      prefId = +match[1];
-    } else {
-      prefId = target.getAttribute("data-pref-id");
-    }
-    if (!prefId) return; // error?
-    const prefValue = +(target.value ?? target.getAttribute("value"));
-    this.remoteCallChangePreferenceCustom(prefId, prefValue);
-  }
-
-  remoteCallChangePreferenceCustom(pref_id: number, value: any) {
-    console.log("ajaxCallChangePreference", pref_id, value);
-    value = parseInt(value);
-    this.prefs[pref_id].value = value;
-    // send to mainsite to update
-    this.ajaxcall(
-      "/table/table/changePreference.html",
-      {
-        id: pref_id,
-        value: value,
-        lock: true,
-        game: this.game_name
-      },
-      this,
-      function (result) {
-        console.log("=> back", result);
-
-        // send to our game to update per game table
-        this.gamedatas.server_prefs[pref_id] = value;
-        if (pref_id >= 100 && pref_id < 200) {
-          var args = { pref_id: pref_id, pref_value: value, player_id: this.player_id, lock: true };
-          this.remoteCallWrapperUnchecked("changePreference", args, (err, res) => {
-            if (err) console.error("changePreference callback failed " + res);
-            else {
-              console.log("changePreference sent " + pref_id + "=" + value);
-              const opname = this.getTr(this.prefs[pref_id].name);
-              const opvalue = this.getTr(this.prefs[pref_id].values[value].name);
-              this.showMessage(_("Done, preference changed:") + " " + opname + " => " + opvalue, "info");
-            }
-          });
-        }
-        // this is async to other server send, its ok
-        if (result.status == "reload") {
-          this.showMessage(_("Done, reload in progress..."), "info");
-          window.location.hash = "";
-          window.location.reload();
-        } else {
-          if (result.pref_id == this.GAMEPREFERENCE_DISPLAYTOOLTIPS) {
-            this.switchDisplayTooltips(result.value);
-          }
-        }
-      }
-    );
-  }
 
   toggleSettings() {
     console.log("toggle setting");

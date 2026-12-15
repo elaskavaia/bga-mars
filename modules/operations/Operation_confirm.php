@@ -14,7 +14,7 @@ class Operation_confirm extends AbsOperation {
     function canResolveAutomatically() {
         $player_id = $this->getPlayerId();
         if ($this->getMnemonic() == 'confturn') {
-            $pref = (int) $this->game->dbUserPrefs->getPrefValue($player_id, MA_PREF_CONFIRM_TURN);
+            $pref = $this->game->getUserPref($player_id, MA_PREF_CONFIRM_TURN);
             if (!$pref) {
                 return true;
             }

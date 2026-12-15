@@ -603,6 +603,17 @@ abstract class PGameBasic extends Table {
     function prof_point(string $str, string $type = "now", string $extra = "") {
     }
 
+    function getUserPref($player_id, int $pref_id): int {
+        if (!$this->isRealPlayer($player_id)) {
+            return 0;
+        }
+        return $this->readUserPref((int) $player_id, $pref_id) ?? (int) $this->getTablePreferences()[$pref_id]["default"];
+    }
+
+    function readUserPref(int $player_id, int $pref_id): ?int {
+        return $this->bga->userPreferences->get($player_id, $pref_id);
+    }
+
     // ------ DB ----------
     function dbGetScore(int $player_id) {
         return $this->getUniqueValueFromDB("SELECT player_score FROM player WHERE player_id='$player_id'");

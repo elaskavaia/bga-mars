@@ -61,16 +61,6 @@ class action_terraformingmars extends APP_GameAction {
         self::ajaxResponse();
     }
 
-    public function changePreference()
-    {
-        self::setAjaxMode();
-        $pref = self::getArg('pref_id', AT_posint);
-        $value = self::getArg('pref_value', AT_int);
-        $player_id = self::getArg('player_id', AT_posint);
-        $this->game->action_changePreference($player_id, $pref, $value);
-        self::ajaxResponse();
-    }
-
     public function getRollingVp() {
         self::setAjaxMode();
 

@@ -2,7 +2,6 @@
 
 require_once "PGameMachine.php";
 require_once "MathExpression.php";
-require_once "DbUserPrefs.php";
 require_once "DbMultiUndo.php";
 require_once "operations/AbsOperation.php";
 require_once "operations/ComplexOperation.php";
@@ -20,7 +19,6 @@ abstract class PGameXBody extends PGameMachine {
     protected $eventListners = null; // events cache
     protected $map = null; // mars map cache
     protected $token_types_adjusted2 = false;
-    public $dbUserPrefs;
     public $dbMultiUndo;
     protected $undoSavepointMeta = [];
 
@@ -49,7 +47,6 @@ abstract class PGameXBody extends PGameMachine {
             "var_prelude_corps" => 109,
             "var_colonies_corps" => 110,
         ]);
-        $this->dbUserPrefs = new DbUserPrefs($this);
         $this->tokens->autoreshuffle = true;
         $this->tokens->autoreshuffle_custom["deck_main"] = "discard_main";
         $this->dbMultiUndo = new DbMultiUndo($this);
@@ -61,9 +58,6 @@ abstract class PGameXBody extends PGameMachine {
     protected function initTables() {
         try {
             $players = $this->loadPlayersBasicInfos();
-            if ($this->player_preferences) {
-                $this->dbUserPrefs->setup($players, $this->player_preferences);
-            }
             $this->setGameStateValue("gamestage", MA_STAGE_SETUP);
             if ($this->isSolo() && !$this->isCorporateEraVariant()) {
                 // for now it has to be set automatically
@@ -154,8 +148,7 @@ abstract class PGameXBody extends PGameMachine {
                 $this->setStat($tr_value, "game_vp_tr", $player_id);
 
                 // theme stat
-                $theme = $this->dbUserPrefs->getPrefValue($player_id, 100);
-                $this->setStat($theme, "game_theme", $player_id);
+                $this->setStat($this->getUserPref($player_id, 100), "game_theme", $player_id);
             }
 
             if (!$begginerCorps) {
@@ -367,10 +360,7 @@ abstract class PGameXBody extends PGameMachine {
         $result["CON"] = $this->getPhpConstants("MA_");
         $current = $this->getCurrentPlayerId();
         if ($this->isRealPlayer($current)) {
-            $result["server_prefs"] = $this->dbUserPrefs->getAllPrefs($current);
             $result["card_info"] = $this->getCardInfoInHand($current);
-        } else {
-            $result["server_prefs"] = [];
         }
         $result["scoringTable"] = $this->scoreAllTable();
         $result["progressTable"] = $this->getProgressTable();
@@ -1918,29 +1908,6 @@ abstract class PGameXBody extends PGameMachine {
         $this->gamestate->jumpToState(STATE_GAME_DISPATCH);
     }
 
-    function action_changePreference($player_id, $pref, $value) {
-        // anytime action, no checks
-        $current_player_id = $this->getCurrentPlayerId();
-        $this->systemAssertTrue("unauthorized action", $current_player_id == $player_id);
-        $message = "";
-        if ($this->isRealPlayer($player_id)) {
-            $this->dbUserPrefs->setPrefValue($player_id, $pref, $value);
-
-            if ($pref == 100) {
-                // record the theme for bug report info
-                $message = clienttranslate('${player_name} changed "Theme" to value ${pref_value}');
-            }
-        }
-        $this->notifyWithName("ack", $message, ["pref_id" => $pref, "pref_value" => $value], $current_player_id);
-    }
-
-    function getUserPreference($playerId, int $prefId): int {
-        if (!$this->isRealPlayer($playerId)) {
-            return 0;
-        }
-        $pref = (int) $this->userPreferences->get($playerId, $prefId);
-        return $pref;
-    }
 
     //////////////////////////////////////////////////////////////////////////////
     //////////// Effects
@@ -2603,8 +2570,7 @@ abstract class PGameXBody extends PGameMachine {
                 }
             }
 
-            $theme = $this->dbUserPrefs->getPrefValue($player_id, 100);
-            $this->setStat($theme, "game_theme", $player_id);
+            $this->setStat($this->getUserPref($player_id, 100), "game_theme", $player_id);
             $mc = $this->getTrackerValue($player["player_color"], "m");
             $this->notifyMessage(
                 clienttranslate('${player_name} has ${count} M€ left (for tiebreaker purposes)'),
