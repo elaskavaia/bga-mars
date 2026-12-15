@@ -55,6 +55,7 @@ Internal record of triaged reports (root cause, fix, test) - never put this deta
 - [ ] **Minority Refuge refused at -4 MC production with Poseidon / Luna colony (BGA #225898).** Playability ignores gains that arrive during the play. Pinned by `DeadlockTest::testMinorityRefugePoseidonRefused`.
 - [ ] **Building a colony cannot be undone (BGA #243602).** Cause not investigated, possibly an unneeded barrier.
 - [ ] **Two unplayable preludes give 15 MC instead of 30 (BGA #232402, #229191).** Prelude sell mechanism, not investigated.
+- [ ] **Undo hangs on "Updating game situation" until F5 (BGA #258462 and cluster).** BGA client change (from ~Nov 22): the framework undoRestorePoint handler reads `bgaPlayerScores[player_id]`, the game sent an empty payload. Fixed in a9b5d53 (same as bga-scholars 1b13795), pinned by `GameTest::testUndoRestorePointCarriesPlayerScores`, verified in Studio table 1028580. Not deployed yet; after deploy flip all to Fixed with #258462 as canonical. Clear duplicates: #261870, #261880, #262178, #262246, #261663, #258757, #260078, #260031, #259657, #258496, #260626, #260039, #260914, #260898, #260295, #260026, #259313, #259121, #259073, #258965, #258872, #258778, #257936. Title-only maybes, read before flipping: #261561, #260062, #259927, #258886.
 
 ## Triage run log
 
