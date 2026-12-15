@@ -2139,4 +2139,21 @@ final class GameTest extends TestCase {
         $this->expectExceptionMessage("Advanced Pass is not scheduled");
         $game->action_passauto_undo();
     }
+
+    /** BGA #258462: the framework undoRestorePoint client handler reads bgaPlayerScores[player_id], without it the client hangs */
+    public function testUndoRestorePointCarriesPlayerScores() {
+        $game = $this->game();
+        $expected = [];
+        foreach (array_keys($game->loadPlayersBasicInfos()) as $i => $player_id) {
+            $game->playerScore->set((int) $player_id, $i + 3);
+            $expected[(int) $player_id] = $i + 3;
+        }
+        $game->setGameStateValue("undo_moves_player", (int) $game->getActivePlayerId());
+
+        $game->bgaUndoRestorePoint();
+
+        $notifs = array_values(array_filter($game->debugNotifs, fn($notif) => $notif["type"] == "undoRestorePoint"));
+        $this->assertCount(1, $notifs);
+        $this->assertEquals($expected, $notifs[0]["args"]["bgaPlayerScores"] ?? null);
+    }
 }

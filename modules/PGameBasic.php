@@ -601,36 +601,6 @@ abstract class PGameBasic extends Table {
 
     // Profiling
     function prof_point(string $str, string $type = "now", string $extra = "") {
-        return;
-        if (!$this->isStudio()) {
-            return;
-        }
-        global $prof_times;
-        $sid = $_SERVER["REQUEST_TIME_FLOAT"];
-        $time = microtime(true) - $sid; // timestamp since request
-        $gameid = spl_object_id($this); // object id of the game class
-
-        $dur = null;
-
-        if ($type == "start") {
-            $prof_times[$str] = $time;
-            // if (!$extra) $extra = array_get($_GET,'action','?')
-        } elseif ($type == "end" || $type == "check") {
-            if (array_key_exists($str, $prof_times)) {
-                $dur = $time - $prof_times[$str];
-            } else {
-                $dur = 0;
-            }
-            $prof_times[$str] = $time;
-        }
-
-        if ($dur !== null) {
-            $dur_s = sprintf("(%.06f)", $dur);
-        } else {
-            $dur_s = "-";
-        }
-
-        $this->debug(sprintf("prof:%.03f: g%3d: %s/%s %s %s", $time, $gameid, $str, $type, $dur_s, $extra));
     }
 
     // ------ DB ----------
@@ -852,7 +822,6 @@ abstract class PGameBasic extends Table {
         // self::notifyAllPlayers('undoRestorePoint', clienttranslate('${player_name} takes back his move'), [
         //     'player_name' => self::getActivePlayerName(),
         // ]);
-        $this->notifyAllPlayers("undoRestorePoint", "", []);
 
         $undo_moves_player = self::getGameStateValue("undo_moves_player");
         if ($undo_moves_player != self::getActivePlayerId()) {
@@ -910,6 +879,9 @@ abstract class PGameBasic extends Table {
                 // This table is an original
             }
         }
+
+        // framework client handler reads bgaPlayerScores[player_id] before reloading, hangs without it
+        $this->notifyAllPlayers("undoRestorePoint", "", ["bgaPlayerScores" => $this->playerScore->getAll()]);
 
         // At the end of the undo, we must erase the old savepoint by the new one.
         // This may be paradoxal, but this way we ensure that the savepoint gets all the recent updates that was not concerned by the undo,
