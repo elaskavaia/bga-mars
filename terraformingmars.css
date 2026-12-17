@@ -4489,6 +4489,13 @@
     transform: translateX(0%);
   }
 }
+html.dark .card,
+html.dark .card_hovertt,
+html.dark .token_descr,
+html.dark .stack_dd_buttons {
+  color: #0d0d0d;
+}
+
 .fleet.ship {
   width: calc(var(--card-width) / 3);
   aspect-ratio: 1/1;
@@ -7766,6 +7773,13 @@
   color: white;
   font-size: calc(var(--pb_cellsize) * 0.4);
   font-family: "SpaceFont";
+}
+
+html.dark .playerboard_own,
+html.dark .playerboard_produce,
+html.dark #player_board_params {
+  color: #000;
+  text-shadow: #fff 0px 0px 2px, #fff 0px 0px 2px, #fff 0px 0px 2px, #fff 0px 0px 2px, #fff 0px 0px 2px, #fff 0px 0px 2px;
 }
 
 #ebd-body {
