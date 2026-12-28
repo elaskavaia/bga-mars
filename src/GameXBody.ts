@@ -219,6 +219,10 @@ class GameXBody extends GameTokens {
       this.cachedScoreMoveNbr = move;
       // call this to update cards vp data-vp attr
       this.createScoringTableHTML(this.cachedScoringTable);
+      // framework resets score counters to db score after setup, then triggers this for every pref
+      this.bga.userPreferences.onChange = (pref_id: number) => {
+        if (pref_id == LIVESCORING_PREF_ID) this.restoreScoreCounters();
+      };
       this.vlayout.setupDone();
       //locale css management
       $("ebd-body").dataset["locale"] = _("$locale");
@@ -535,7 +539,8 @@ class GameXBody extends GameTokens {
         }
       }
 
-      if (!this.isLiveScoringDisabled()) {
+      // db score is final when game ended (negated on solo loss)
+      if (!this.isGameEnded() && !this.isLiveScoringDisabled()) {
         let score = entry.total_details.tr;
         if (this.isLiveScoringOn()) {
           score = entry.total;
@@ -900,8 +905,12 @@ class GameXBody extends GameTokens {
     // }
   }
 
+  isGameEnded() {
+    return this.gamedatas.gamestage == this.CON.MA_STAGE_ENDED;
+  }
+
   isLiveScoringDisabled() {
-    if (this.gamedatas.gamestage == this.CON.MA_STAGE_ENDED) {
+    if (this.isGameEnded()) {
       return false;
     }
     if (this.gamedatas.table_options["105"]?.value === 2) {
@@ -922,6 +931,12 @@ class GameXBody extends GameTokens {
 
   isColoniesExpansionEnabled() {
     return (this.gamedatas.table_options["108"]?.value ?? 0) > 0;
+  }
+
+  restoreScoreCounters() {
+    for (const playerId in this.gamedatas.players) {
+      this.scoreCtrl[playerId]?.setValue(this.gamedatas.players[playerId].score);
+    }
   }
 
   isLiveScoringOn() {

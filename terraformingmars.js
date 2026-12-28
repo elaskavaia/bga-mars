@@ -4279,6 +4279,11 @@ var GameXBody = /** @class */ (function (_super) {
             this.cachedScoreMoveNbr = move;
             // call this to update cards vp data-vp attr
             this.createScoringTableHTML(this.cachedScoringTable);
+            // framework resets score counters to db score after setup, then triggers this for every pref
+            this.bga.userPreferences.onChange = function (pref_id) {
+                if (pref_id == LIVESCORING_PREF_ID)
+                    _this.restoreScoreCounters();
+            };
             this.vlayout.setupDone();
             //locale css management
             $("ebd-body").dataset["locale"] = _("$locale");
@@ -4552,7 +4557,8 @@ var GameXBody = /** @class */ (function (_super) {
                     node.dataset.vp = rec.vp;
                 }
             }
-            if (!this.isLiveScoringDisabled()) {
+            // db score is final when game ended (negated on solo loss)
+            if (!this.isGameEnded() && !this.isLiveScoringDisabled()) {
                 var score = entry.total_details.tr;
                 if (this.isLiveScoringOn()) {
                     score = entry.total;
@@ -4837,9 +4843,12 @@ var GameXBody = /** @class */ (function (_super) {
         //   this.showPopin('Amazonis map is only available in Cardboard theme for now','popx','Warning');
         // }
     };
+    GameXBody.prototype.isGameEnded = function () {
+        return this.gamedatas.gamestage == this.CON.MA_STAGE_ENDED;
+    };
     GameXBody.prototype.isLiveScoringDisabled = function () {
         var _a;
-        if (this.gamedatas.gamestage == this.CON.MA_STAGE_ENDED) {
+        if (this.isGameEnded()) {
             return false;
         }
         if (((_a = this.gamedatas.table_options["105"]) === null || _a === void 0 ? void 0 : _a.value) === 2) {
@@ -4861,6 +4870,12 @@ var GameXBody = /** @class */ (function (_super) {
     GameXBody.prototype.isColoniesExpansionEnabled = function () {
         var _a, _b;
         return ((_b = (_a = this.gamedatas.table_options["108"]) === null || _a === void 0 ? void 0 : _a.value) !== null && _b !== void 0 ? _b : 0) > 0;
+    };
+    GameXBody.prototype.restoreScoreCounters = function () {
+        var _a;
+        for (var playerId in this.gamedatas.players) {
+            (_a = this.scoreCtrl[playerId]) === null || _a === void 0 ? void 0 : _a.setValue(this.gamedatas.players[playerId].score);
+        }
     };
     GameXBody.prototype.isLiveScoringOn = function () {
         if (this.isLiveScoringDisabled())
