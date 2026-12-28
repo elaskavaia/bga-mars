@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 (v261228-2027)
+
+- Fixed score showing only TR instead of total VP after page load or Undo when Live Scoring is on (#258477)
+
 ## 2026-12-14 (v261215-0159)
 
 - Fixed game hanging on "Updating game situation" after Undo (#258462)
