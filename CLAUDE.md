@@ -25,7 +25,7 @@ Read [README.md](README.md) (project structure, architecture overview) and [DESI
 - `npm run test -- --filter Operation_sellTest` - one test class
 - `npm run test -- --filter testSellSingleCard` - one test method
 - `npm run test -- modules/tests/Operation_sellTest.php` - one test file
-- `npm run jstest` - mocha tests in `tests/*.spec.ts`
+- `npm run jstest` - mocha tests in `tests/*.spec.ts`; `ClientPage` loads the whole page and takes most of the time
 - Always use these npm scripts, do not run `php` or `phpunit` directly: they turn off the debugger, which is slow
 - `npm run lint:php` - `php -l` on all server PHP files
 - `npm run predeploy` - build, lint:php, test, jstest; run before committing

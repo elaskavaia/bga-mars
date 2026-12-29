@@ -2,7 +2,8 @@
 
 Status: active on branch `venus` since 2026-12-29, with placeholder graphics. No code started.
 
-Next step: tests of the client (see Safety net), still request the graphics from FryxGames (list below).
+Next step: Venus parameter, option and setup (see Proposed plan), still request the graphics from FryxGames
+(list below).
 
 ## Ground rules
 
@@ -163,7 +164,7 @@ Client part:
 - [x] Card requirements, including the temperature adjustment and wild tags
 - [x] Card resources as payment (Psychrophiles)
 - [x] Which cards are in the deck for each option, solo win check
-- [ ] Client: page load with every option, what Venus will touch, live updates, dialogs
+- [x] Client: page load, what Venus will touch, live updates, dialogs (`tests/ClientPage.spec.ts`)
 - Snapshots of the base game and Colonies: render them from the last commit before Venus and compare by eye. Not kept in
   git, the seeds always give the same game
 

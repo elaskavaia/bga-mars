@@ -12,11 +12,12 @@ client code. Ported from `../bga-euro`, adapted to `states.inc.php` and dojo.
 
 Output:
 
-- `snapshot.png`, `snapshot.html` - the page as the player sees it, with the game log, and the score summary when the game
-  is over. Clicks only open the card catalog and close the dialog
+- `snapshot.png`, `snapshot.html` - the page as the player sees it, with the game log, and the score summary when the
+  game is over. Clicks only open the card catalog and close the dialog
 - `inspect.html` - what the snapshot cannot show: all tooltips, and the elements with click handlers
 - `gamedatas.json` - what the client gets on page load
 - `notifications.json` - what the client got during the game
+- `start.json` - the same as `gamedatas.json` but before the first move, and how many notifications came before it
 - `state.json` - the whole game, `GameDriver::loadState` continues from it
 
 Both commands print errors and exit with 1 if there are any, a PHP warning stops `play:only`. It also prints soft
@@ -49,6 +50,11 @@ $driver->resolve($playerId, $operationId, ["target" => $card]);
 $driver->getErrors(); // errors that the game caught and only logged, should be empty
 ```
 
+Tests of the client are in `tests/ClientPage.spec.ts`. They play a few games with `play:only`, load the page with
+`loadPage` from `page.js` and check what it shows. `replay` sends notifications to the page: after all of them it has
+to show the same as a page loaded at the end. A change of the server can make a different game from the same seed. If
+the test then says that something is missing in the game, pick another seed.
+
 A failed action is rolled back, as on BGA. When the random player has no legal move it uses undo and records it in
 `$softBlocks`. If undo does not help the game is hard blocked (see [GAME_BLOCKING.md](GAME_BLOCKING.md)) and it
 throws.
@@ -64,7 +70,7 @@ throws.
 - A game continued from `state.json` shuffles differently than the original, the random state is not saved
 - The tie-break score is not kept
 - Moving a token that does not exist creates it, on the server nothing happens
-- Notifications only fill the game log, they are not replayed in the client and there are no animations
+- In the snapshot notifications only fill the game log. Tests replay them, but without animations
 - The page has only the BGA elements that the game needs. Their styles are in `tests/Harness/common.css`, copied from
   `../bga-viscounts`, which took the values from a Studio table
 - FontAwesome comes from `node_modules` (4.7, free license), only for the snapshot: on BGA the page already has it

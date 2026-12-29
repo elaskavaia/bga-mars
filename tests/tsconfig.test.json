@@ -12,6 +12,7 @@
       "typeRoots": ["src/types", "./types", "./node_modules/@types"]
     },
   
+    "ts-node": { "ignore": ["node_modules", "\\.js$"] },
     "include": ["**/*.spec.ts", "../src/**/*.ts"],
     "exclude": ["node_modules"]
   }

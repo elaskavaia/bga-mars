@@ -14,6 +14,9 @@ $seed = $scenario["seed"] ?? 1;
 ob_start(); // the stubs echo what BGA would log
 $driver = new GameDriver(new GameWrapper());
 $driver->start($scenario["players"] ?? 2, $scenario["options"] ?? [], $seed);
+$start = $driver->saveState();
+$playerIds = array_keys($driver->game->loadPlayersBasicInfos());
+$notificationsAtStart = array_combine($playerIds, array_map(fn($id) => count($driver->getNotifications($id)), $playerIds));
 $generation = $scenario["generation"] ?? 0;
 $player = new RandomPlayer($driver, $seed);
 $moves = $player->play(
@@ -29,21 +32,21 @@ if ($scenario["finish"] ?? false) {
 }
 ob_end_clean();
 
-$playerId = $scenario["seat"] ?? $driver->getAwaitedPlayerIds()[0] ?? array_key_first($driver->game->loadPlayersBasicInfos());
+$playerId = $scenario["seat"] ?? $driver->getAwaitedPlayerIds()[0] ?? $playerIds[0];
 if (!is_dir($output)) {
     mkdir($output, 0777, true);
 }
 ob_start();
-$files = [
-    "gamedatas" => ["player_id" => $playerId, "prefs" => (object) ($scenario["prefs"] ?? []), "gamedatas" => $driver->getGamedatas($playerId)],
-    "notifications" => $driver->getNotifications($playerId),
-    "state" => $driver->saveState(),
-];
+$getPage = fn() => ["player_id" => $playerId, "prefs" => (object) ($scenario["prefs"] ?? []), "gamedatas" => $driver->getGamedatas($playerId)];
+$stateName = $driver->getPlayerState($playerId)["name"];
+$files = ["gamedatas" => $getPage(), "notifications" => $driver->getNotifications($playerId), "state" => $driver->saveState()];
+$driver->loadState($start);
+$files["start"] = $getPage() + ["notifications" => $notificationsAtStart[$playerId]];
 ob_end_clean();
 foreach ($files as $name => $data) {
     file_put_contents("$output/$name.json", json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 }
-echo "$moves moves, state {$driver->getPlayerState($playerId)["name"]}, seat $playerId -> $output\n";
+echo "$moves moves, state $stateName, seat $playerId -> $output\n";
 foreach ($player->refused as $refusal => $count) {
     echo "refused x$count $refusal\n";
 }

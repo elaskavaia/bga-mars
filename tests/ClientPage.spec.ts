@@ -1,0 +1,154 @@
+import { expect } from "chai";
+import { execFile } from "child_process";
+import * as os from "os";
+import * as path from "path";
+import { promisify } from "util";
+
+const fs = require("fs"); // the installed types are older than rmSync
+const { loadPage } = require("./Harness/page");
+const CARDBOARD_THEME = { "100": 2 };
+const PARAMETERS = ["tracker_o", "tracker_t", "tracker_w", "tracker_gen"];
+
+/** The real client on pages that the real server made, see misc/docs/HARNESS.md */
+describe("Client page", function () {
+  this.timeout(60000);
+  const games: any = {};
+  let output: string;
+
+  before(async () => {
+    output = fs.mkdtempSync(path.join(os.tmpdir(), "mars-client-"));
+    const play = async (name: string, scenario: any) => {
+      const dir = path.join(output, name);
+      fs.mkdirSync(dir);
+      const file = path.join(dir, "scenario.json");
+      fs.writeFileSync(file, JSON.stringify(scenario));
+      const { stdout } = await promisify(execFile)("npm", ["run", "-s", "play:only", "--", file, dir]).catch((error) => {
+        throw new Error(`${error.message}\n${error.stdout}`);
+      });
+      expect(stdout).to.not.contain("SOFT BLOCK", "undo reloads the page on BGA, so updates after it cannot be compared");
+      games[name] = (part: string) => JSON.parse(fs.readFileSync(path.join(dir, `${part}.json`), "utf8"));
+    };
+    const results = await Promise.allSettled([
+      play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
+      play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
+      play("solo", { players: 1 })
+    ]);
+    for (const result of results) if (result.status == "rejected") throw result.reason;
+  });
+
+  after(() => fs.rmSync(output, { recursive: true, force: true }));
+
+  function getResourceCount(page: any, card: string) {
+    const holder = page.document.getElementById(`resource_holder_${card}`) ?? page.document.getElementById(card); // depends on the theme
+    return holder?.dataset.resource_counter;
+  }
+
+  /** What the page shows: counters, and for every token the closest place with a stable id, state and number of resources */
+  function describePage(page: any) {
+    const result: any = {};
+    for (const counter of page.document.querySelectorAll("[id^=counter_], [id^=player_score_]")) {
+      result[counter.id] = counter.textContent;
+    }
+    for (const token of Object.keys(page.game.gamedatas.tokens)) {
+      if (!/^(card|tile|tracker|marker|resource|fleet|award|milestone|starting)_/.test(token)) continue;
+      for (const id of [token, `alt_${token}`]) {
+        const element = page.document.getElementById(id);
+        const place = element?.parentElement.closest("[id]:not([id^=gen_id])").id;
+        // known bug: a revealed card stays there when another player takes it
+        if (!place || place == "limbo" || place == "reveal") continue;
+        // the server does not notify the state of a funded award or a claimed milestone, nothing on the page uses it
+        const state = /^(award|milestone)_/.test(token) ? "" : element.dataset.state;
+        result[id] = `${place} state ${state} resources ${getResourceCount(page, token)}`;
+      }
+    }
+    return result;
+  }
+
+  for (const name of ["base", "colonies"]) {
+    describe(`with ${name}`, () => {
+      let page: any;
+      let server: any;
+
+      before(() => {
+        page = loadPage(games[name]("gamedatas"), games[name]("notifications"));
+        server = games[name]("gamedatas").gamedatas;
+      });
+
+      const getElement = (id: string) => page.document.getElementById(id);
+      const getServerState = (id: string) => String(server.tokens[id].state);
+
+      it("loads without errors", () => {
+        expect(page.errors).to.deep.equal([]);
+      });
+
+      it("shows the global parameters", () => {
+        const shown = PARAMETERS.map((id) => getElement(`alt_${id}`).dataset.state);
+        expect(shown).to.deep.equal(PARAMETERS.map(getServerState));
+        expect(page.document.querySelectorAll("#map_middle .param")).to.have.length(3);
+      });
+
+      it("shows the tags of every player", () => {
+        const counters = Object.keys(server.tokens).filter((id) => id.startsWith("tracker_tag"));
+        expect(counters).to.have.length(12 * Object.keys(server.players).length);
+        for (const id of counters) {
+          expect(getElement(id).dataset.state, id).to.equal(getServerState(id));
+        }
+      });
+
+      it("shows the number of resources on cards", () => {
+        const resources = Object.values<any>(server.tokens).filter(({ key }) => key.startsWith("resource_"));
+        const cards = resources.map(({ location }) => location).filter((location) => location.startsWith("card_"));
+        expect(cards, "no resources in this game, it needs another seed").to.not.be.empty;
+        for (const card of cards) {
+          expect(getResourceCount(page, card), card).to.equal(String(cards.filter((other) => other == card).length));
+        }
+      });
+
+      it("shows the whole board", () => {
+        expect(page.document.querySelectorAll("#map_hexes > .hex")).to.have.length(61);
+        expect(page.document.querySelectorAll(".hex.outer")).to.have.length(3);
+        expect(page.document.querySelectorAll("#display_milestones > .milestone")).to.have.length(5);
+        expect(page.document.querySelectorAll("#display_awards > .award")).to.have.length(5);
+      });
+
+      it("shows the score of every player in the summary", () => {
+        page.game.showGameScoringDialog();
+        const totals = [...getElement("scoretable").querySelectorAll(".scorecell.total")].map((cell: any) => cell.textContent.trim());
+        expect(totals).to.deep.equal(["VP total", ...Object.values<any>(server.scoringTable).map(({ total }) => String(total))]);
+      });
+
+      it("shows the progress of every milestone and award", () => {
+        const colors = Object.values<any>(server.players).map(({ color }) => color);
+        for (const [type, show] of [["milestone", "onShowMilestonesProgress"], ["award", "onShowAwardsProgress"]]) {
+          page.game[show](false);
+          for (const color of ["x", ...colors]) {
+            const cells = page.document.querySelectorAll(`[id^=scorecell_${color}_${type}_]`);
+            expect(cells, `${type} of ${color}`).to.have.length(5);
+          }
+        }
+        expect(page.errors).to.deep.equal([]);
+      });
+
+      it("is the same after all updates as after a reload", async () => {
+        const start = games[name]("start");
+        const updated = loadPage(games[name]("start")); // the page changes its data
+        await updated.replay(games[name]("notifications").slice(start.notifications));
+
+        expect(updated.errors).to.deep.equal([]);
+        for (const id of PARAMETERS) {
+          expect(getServerState(id)).to.not.equal(String(start.gamedatas.tokens[id].state), `${id} does not change in this game, it needs another seed`);
+        }
+        expect(describePage(updated)).to.deep.equal(describePage(page));
+      });
+    });
+  }
+
+  describe("in a solo game", () => {
+    it("loads without errors and has no milestones and awards summary", () => {
+      const page = loadPage(games.solo("gamedatas"));
+      page.game.onShowMilestonesProgress(false);
+      expect(page.document.getElementById("popin_pg_dialog_contents").textContent).to.equal("Not available in solo mode");
+      expect(page.errors).to.deep.equal([]);
+    });
+  });
+});

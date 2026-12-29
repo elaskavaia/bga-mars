@@ -83,7 +83,7 @@ function buildPage(gamedatas, playerId) {
     </div></div></div></body></html>`;
 }
 
-function fakeDojo(document, node) {
+function fakeDojo(document, node, subscriptions) {
   const list = (classes) => (Array.isArray(classes) ? classes : String(classes).split(" ")).filter(Boolean);
   const setAttributes = (element, attributes = {}) => {
     for (const [name, value] of Object.entries(attributes ?? {})) {
@@ -103,7 +103,7 @@ function fakeDojo(document, node) {
     setAttr: (id, name, value) => setAttributes(node(id), typeof name == "object" ? name : { [name]: value }),
     clone: (value) => (value?.nodeType ? value.cloneNode(true) : value === undefined ? value : JSON.parse(JSON.stringify(value))),
     stopEvent: (event) => event?.preventDefault(),
-    subscribe: () => {},
+    subscribe: (type, scope, method) => (subscriptions[type] = typeof method == "string" ? (notif) => scope[method](notif) : method),
     create: (tag, attributes, parent, position) => {
       const element = setAttributes(document.createElement(tag), attributes);
       return parent ? dojo.place(element, parent, position) : element;
@@ -246,6 +246,9 @@ function recordClickHandlers(window) {
   return clickHandlers;
 }
 
+/** Notifications that are only for the log */
+const NOT_HANDLED = ["tokenMovedHidden"];
+
 /** @returns the page after setup and entering the current state, with everything that went wrong in errors */
 function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications = []) {
   const errors = [];
@@ -263,7 +266,8 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
   const tooltips = {};
   const unfaked = new Set();
   const node = (id) => (typeof id == "string" ? document.getElementById(id) : id);
-  const dojo = fakeDojo(document, node);
+  const subscriptions = {};
+  const dojo = fakeDojo(document, node, subscriptions);
   class Counter {
     create(id) {
       this.element = node(id);
@@ -316,7 +320,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
     scoreCtrl,
     tooltips: {},
     prefs: withValues("gamepreferences.json", prefs),
-    notifqueue: { setSynchronous: () => {}, setIgnoreNotificationCheck: () => {} },
+    notifqueue: { setSynchronous: () => {}, setSynchronousDuration: () => {}, setIgnoreNotificationCheck: () => {} },
     bga: { userPreferences: { get: (id) => game.prefs[id].value } }
   });
   window.gameui = game;
@@ -339,7 +343,28 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
   } catch (error) {
     errors.push(error.stack);
   }
-  return { dom, document, game, errors, tooltips, clickHandlers, unfaked: [...unfaked] };
+
+  /** Updates the page as BGA does when it catches up: all notifications in order, without animations */
+  async function replay(notifications) {
+    const nextTick = () => new Promise((resolve) => setTimeout(resolve));
+    game.instantaneousMode = true;
+    game.upldateColorMapping = () => {}; // instant in a browser but 100 ms in jsdom, so only once at the end
+    const onRejection = (reason) => errors.push(reason?.stack ?? String(reason)); // the client does not wait for its handlers
+    process.on("unhandledRejection", onRejection);
+    try {
+      for (const notif of structuredClone(notifications)) {
+        if (subscriptions[notif.type]) subscriptions[notif.type](notif);
+        else if (!NOT_HANDLED.includes(notif.type)) errors.push(`no handler for notification ${notif.type}`);
+        await nextTick(); // cards are hidden at the end of a move, in a timer
+      }
+    } finally {
+      process.off("unhandledRejection", onRejection);
+    }
+    delete game.upldateColorMapping;
+    game.restoreMainBar();
+    game.instantaneousMode = false;
+  }
+  return { dom, document, game, errors, tooltips, clickHandlers, replay, unfaked: [...unfaked] };
 }
 
 module.exports = { loadPage, root };
