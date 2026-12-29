@@ -1,8 +1,14 @@
 # Venus Next expansion
 
-Status: ON HOLD until we have the Venus graphics. Scoping done 2026-12-25, no code started.
+Status: active on branch `venus` since 2026-12-29, with placeholder graphics. No code started.
 
-Next step: request the graphics from FryxGames (list below).
+Next step: port the harness (see Safety net), still request the graphics from FryxGames (list below).
+
+## Ground rules
+
+- No rewrite of the old code, change shared files as little as possible
+- Venus code goes in its own files (material CSV, PHP, TypeScript, SCSS), shared files only get small hooks
+- Placeholder graphics stay minimal, they will be replaced by the real art
 
 ## Permission
 
@@ -12,8 +18,7 @@ Next step: request the graphics from FryxGames (list below).
 
 ## Rules
 
-- Exact rulebook text: [RULES_VENUS.md](RULES_VENUS.md), this wins over the reference
-- Paraphrased reference: [VENUS_REFERENCE.md](VENUS_REFERENCE.md)
+- Exact rulebook text: [RULES_VENUS.md](RULES_VENUS.md)
 - Official PDF: `~/Develop/bga/bga-assets/Mars/Venus/TM_VENUS_ENG_RULESi.pdf`, from https://fryxgames.se/wp-content/uploads/2023/07/TM_VENUS_ENG_RULESi.pdf
 
 ## Graphics
@@ -111,12 +116,60 @@ Watch out for:
 - Manutech: hook in `effect_incProduction`
 - Morning Star Inc.: requirement delta for Venus only, `pdelta` applies to all parameters
 
+## Safety net
+
+To do before any Venus change, so we can tell if the existing game breaks. No Venus code until all of it is
+committed: `main` can then fast-forward to that commit, and production fixes can use it. An existing bug found on
+the way gets its own commit.
+
+What we have: unit tests on in-memory tokens and machine, a few mocha tests. No harness, no full game test.
+
+### Harness
+
+Plays the real server code without BGA and renders the page with the real client code to HTML and PNG.
+Port from `../bga-euro` (`misc/docs/HARNESS.md`, `tests/Harness`).
+
+Checked 2026-12-29 with a throwaway script on `GameUT`: 2-player base game setup runs in memory, dispatch stops
+at the corporation pick, `getAllDatas` returns data. Not checked: playing past that point.
+
+Server part:
+
+- Reuse the idea of `GameDriver` (steps, save/load state, notifications), but state handling is different:
+  states come from `states.inc.php` and call `st_*` / `arg_*` / `action_*`, not state classes
+- `GameWrapper` on top of `GameUT`: options per scenario, player count, active player set before setup
+- `TokensInMem` and `MachineInMem` need save and load to JSON
+- Undo writes SQL directly, leave it stubbed at first. `BgaTestDb` alone does not lift that: the stub
+  `mysql_fetch_assoc` always returns an empty row, fix it in `../bga-sharedcode` first
+- The stub `error()` only records into `$game->_errors`, so the harness has to fail when it is not empty
+
+Client part:
+
+- Load the compiled `terraformingmars.js`, as `tests/LiveScoring.spec.ts` already does
+- Fake the dojo functions we use instead of loading dojo, as `../bga-tapestry/tests/js/setup.js` does, plus
+  `$`, `dijit.hideTooltip`, `ebg.popindialog`, `ebg.counter` and the `gamegui` base class with `inherited`
+- Tried 2026-12-29 with a throwaway script: page setup runs without errors in both themes and the board renders.
+  Not working yet: entering the corporation pick, it needs `gamedatas.gamestate`.
+  Not tried: clicks, notifications, animations
+- Expand `terraformingmars_terraformingmars.tpl`: one repeated block (`player_board`) and a few variables
+- Screenshot with headless Chrome, same as the template
+
+### Tests for the existing game
+
+- Whole games played with random legal moves and a fixed seed: base, Prelude, Colonies, solo, 2 to 5 players.
+  Cannot use `zombieTurn` for this, it only skips
+- End of generation: production, end of game check, colony production, first player change, research
+- Parameter increase: TR, bonuses, triggers, at max
+- Card requirements, including the temperature adjustment and wild tags
+- Card resources as payment (Psychrophiles)
+- Which cards are in the deck for each option, solo win check
+- Snapshots of the base game and Colonies, to compare before and after Venus changes
+
 ## Proposed plan
 
-Start only when the graphics are here.
-
-1. Tests for the current end of generation, then World Government
-2. Venus parameter, option and setup
+0. Safety net, one commit each: harness, harness tests of the existing game, regression tests of the code Venus
+   will touch
+1. Venus parameter, option and setup
+2. World Government
 3. The 39 simple cards
 4. New operations, then shared code changes
 5. Client: board, scale, city areas, cards
