@@ -189,6 +189,30 @@
     },
     "default": 0
   },
+  "112": {
+    "name": "Venus Next: World Government",
+    "$varname": "world_government",
+    "values": {
+      "0": {
+        "name": "Include",
+        "description": "Each generation the first player also raises one global parameter without any rewards"
+      },
+      "1": {
+        "name": "Exclude",
+        "description": "Skip World Government Terraforming for a longer game",
+        "tmdisplay": "No World Government"
+      }
+    },
+    "displaycondition": [
+      {
+        "type": "otheroption",
+        "id": 111,
+        "value": [1]
+      }
+    ],
+    "level": "additional",
+    "default": 0
+  },
   "105": {
     "name": "Live Scoring",
     "$varname": "live_scoring",

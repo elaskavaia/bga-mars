@@ -203,7 +203,7 @@ abstract class AbsOperationTile extends AbsOperation {
         $object = $this->getStateArg("object");
         $owner = $this->getOwner();
 
-        $tile = $this->game->effect_placeTile($owner, $object, $hex);
+        $tile = $this->game->effect_placeTile($owner, $object, $hex, !$this->isByGovernment());
         $tt = $this->game->getRulesFor($tile, "tt");
 
         if ($tt == MA_TILE_CITY) {

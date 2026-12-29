@@ -65,7 +65,7 @@ class GameXBody extends GameTokens {
       const mapnum = this.getMapNumber();
       this.setupHexes(mapnum);
       this.setupMilestonesAndAwards(mapnum);
-      if (this.isVenusExpansionEnabled()) VenusExpansion.setup();
+      if (this.isVenusExpansionEnabled()) VenusExpansion.setup(this);
 
       super.setup(gamedatas);
       if (this.isVenusExpansionEnabled()) VenusExpansion.setupColonyProjectOnTile(this);
@@ -1664,6 +1664,10 @@ awarded.`);
       res += this.generateTooltipSection(_("Holds"), _(displayInfo.holds));
       res += this.generateTooltipSection(_("Victory Points"), vp);
       res += this.generateTooltipSection(_("Playability"), errors, true, "tt_error");
+    }
+
+    if (this.isVenusExpansionEnabled() && [this.CON.MA_CARD_TYPE_MILESTONE, this.CON.MA_CARD_TYPE_AWARD].includes(type)) {
+      res += this.generateTooltipSection(_("Venus Next"), VenusExpansion.getMilestonesTooltip());
     }
 
     return res;

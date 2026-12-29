@@ -31,8 +31,8 @@ describe("Client page", function () {
     const results = await Promise.allSettled([
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
-      play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4 }),
-      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 24, seed: 2 }),
+      play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 2 }),
+      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 8, seed: 1 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -147,7 +147,7 @@ describe("Client page", function () {
       it("is the same after all updates as after a reload", () => expectSameAfterUpdates(name, page, PARAMETERS));
 
       it("has nothing of Venus", () => {
-        expect(page.document.querySelectorAll("#tracker_v, #card_stanproj_9, .venus_icon")).to.have.length(0);
+        expect(page.document.querySelectorAll("#tracker_v, #card_stanproj_9, .venus_icon, #venus_board, .tracker_tagVenus, #milestone_6, #award_6")).to.have.length(0);
       });
     });
   }
@@ -163,6 +163,26 @@ describe("Client page", function () {
     it("shows Venus next to the other parameters", () => {
       const shown = page.document.querySelector("#player_config #tracker_v").dataset.state;
       expect(shown).to.equal(String(games.venus("gamedatas").gamedatas.tokens.tracker_v.state));
+      expect(page.document.querySelector("#venus_board #alt_tracker_v").dataset.state).to.equal(shown);
+    });
+
+    it("has a place on the scale for every value", () => {
+      const css = fs.readFileSync("terraformingmars.css", "utf8");
+      for (let value = 0; value <= 30; value += 2) expect(css).to.contain(`#venus_board .tracker[data-state="${value}"]`);
+    });
+
+    it("counts Venus tags on both boards of a player", () => {
+      const { player_id } = games.venus("gamedatas");
+      const color = games.venus("gamedatas").gamedatas.players[player_id].color;
+      expect(page.document.querySelector(`#player_tags_${color} #tracker_tagVenus_${color}`).dataset.state).to.equal("0");
+      expect(page.document.querySelector(`#miniboard_tags_${color} #alt_tracker_tagVenus_${color}`).dataset.state).to.equal("0");
+    });
+
+    it("has a 6th milestone and award, with tooltips", () => {
+      expect(page.document.querySelector("#venus_board #milestone_6").textContent).to.equal("Hoverlord");
+      expect(page.document.querySelector("#venus_board #award_6").textContent).to.equal("Venuphile");
+      expect(page.tooltips.milestone_6).to.contain("7 floater");
+      expect(page.tooltips.award_6).to.contain("Venus tags");
     });
 
     it("shows the projects of both expansions in the panel, with cost", () => {

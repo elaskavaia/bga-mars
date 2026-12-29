@@ -6,6 +6,90 @@
   background: url(img/venus/parameter.png) center / contain no-repeat;
 }
 
+.tracker.badge.tracker_tagVenus {
+  background: url(img/venus/tag.png) center / contain no-repeat;
+}
+
+/* The hexes of the board are as big as on the map, the width of one is 14.78% of the board */
+.exp-venus #main_board {
+  --venus-board-width: calc(var(--hex-width) / 0.1478);
+  margin-bottom: calc(var(--venus-board-width) * 1213 / 3721 + 20px); // the board hangs below
+}
+
+#venus_board {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: calc(50% - var(--venus-board-width) / 2);
+  width: var(--venus-board-width);
+  aspect-ratio: 3721 / 1213;
+  background: url(img/venus/board.webp) center / 100% 100%;
+  box-shadow: rgba(0, 0, 0, 0.5) 2px 2px 3px 1px;
+
+  .tracker {
+    position: absolute;
+    width: 4.6%;
+    aspect-ratio: 1;
+    translate: -50% -50%; // not transform, the animation sets it
+    transition: 600ms all;
+    background: url(img/resources.png) 30.5% 62% / 5200%; // white cube
+
+    &::after {
+      content: none;
+    }
+
+    // the scale is a flat arc, its top is between 14% and 16%
+    @for $step from 0 through 15 {
+      &[data-state="#{$step * 2}"] {
+        left: 12.42% + $step * 4.98%;
+        top: 25.45% + ($step - 7.5) * ($step - 7.5) * 0.1323%;
+      }
+    }
+  }
+}
+
+/* One more milestone and award than on the map, pieces of cardboard at the sides of the Venus board */
+.mileaw_venus {
+  position: relative;
+  width: calc(var(--map-width) * 0.17);
+  aspect-ratio: 330 / 150;
+  border-radius: calc(var(--map-width) * 0.005);
+  background: linear-gradient(#d9d9d9, #a9a9a9);
+  box-shadow: rgba(0, 0, 0, 0.5) 2px 2px 3px 1px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 8%;
+    background: url(img/venus/milestone_award.png) 0 0 / 200% 100%;
+  }
+
+  &.award::before {
+    background-position-x: 100%;
+  }
+
+  .milestone_label,
+  .award_label {
+    left: 12%;
+    width: 76%;
+  }
+
+  #venus_board & {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 12px);
+  }
+
+  #venus_board &.award {
+    right: auto;
+    left: calc(100% + 12px);
+  }
+
+  .marker {
+    top: 40%;
+    left: 35%;
+  }
+}
+
 /* The projects panel is from the printed card that has Venus and Colonies projects too. The rows for a colony and
    Buffer Gas are shown only in games that have them. All numbers are pixels of the picture */
 $panel-width: 511;

@@ -26,3 +26,7 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
 * [ ] Requirement of Urban Decomposers (C48), 1 colony and 1 city, is shown as pieces of HTML with random icons.
   `parsePrereqToHTML` calls itself for a nested requirement, then `parseActionsToHTML` replaces letters like `s` and
   `p` with icons inside of the HTML it got back. A key `v` for Venus in `CustomRenders.parses` makes it worse.
+* [ ] `getCountOfUniqueTags` allows one tag type too many in games without Venus: with all 10 types and a wild tag it
+  returns 11. `tagVenus` in tracker_material.csv counts as a type in every game.
+* [ ] With Live Scoring the score of the players is old after production, until the next action. Production can change who
+  leads an award (heat, M). `effect_production` does not send `notifyScoringUpdate`.

@@ -6,7 +6,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
 
 - [x] Safety net: harness and tests of the existing game, `main` is at that commit (details below)
 - [ ] Graphics
-  - [ ] Request from FryxGames
+  - [x] Request the art (Victoria did), waiting for the files
   - [ ] Replace the placeholders
 - [ ] Venus parameter, option and setup
   - [x] Game option, Venus material only in Venus games
@@ -15,12 +15,15 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] Requirement adjustment is 2% per step
   - [x] Solo game is won only with maximum Venus
   - [x] Client: Venus in the panel with the parameters
-  - [ ] Venus tag counter
-  - [ ] Hoverlord milestone and Venuphile award
-  - [ ] Venus corporations option, World Government option (both variants in the rules)
-- [ ] World Government
-  - [ ] End of generation stops for the choice of the first player
-  - [ ] Parameter and ocean without rewards, triggers still work
+  - [x] Venus tag counter
+  - [x] Hoverlord milestone and Venuphile award, at the sides of the Venus board in both themes. Backup plan if that does
+        not work out: standing on the upper edge of the milestones and awards strip, never over the headlines
+  - [x] World Government option
+  - [ ] Venus corporations option, with the corporations
+- [x] World Government
+  - [x] End of generation stops for the choice of the first player: operation `gov`, then `solar` does the rest
+  - [x] Parameter and ocean without rewards, triggers still work. The ocean at 0 C and the temperature step at 8% oxygen
+    still happen, the rulebook is not clear about it, the open source version does the same
 - [ ] The 39 simple cards
   - [ ] Material for the cards
   - [ ] 4 city areas outside of Mars
@@ -30,11 +33,12 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
 - [ ] Client
   - [x] Standard projects panel from the printed card, with rows for a colony and Buffer Gas
     - [x] "17: build colony" that is printed on the colonies tile does the same as the panel
-  - [ ] Venus board under the main board (mockup in `staging/scratch/venus-board`)
-    - [ ] The hexes are as big as on the map: board width is `var(--hex-width) / 0.1478`, so it also follows the map zoom
-    - [ ] Both themes: the whole printed board, `venus_board_0-30.png`, with a cube on the scale
+  - [ ] Venus board under the main board
+    - [x] The hexes are as big as on the map: board width is `var(--hex-width) / 0.1478`, so it also follows the map zoom
+    - [x] Both themes: the whole printed board, `venus_board_0-30.png`, with a cube on the scale
     - [ ] Later, digital theme: no board picture, only the scale cut out of it and 4 city placeholders, as the main board
       has its oxygen scale and the areas of Phobos and Ganymede
+  - [ ] Amazonis has its own Venus board, up to 33%
   - [ ] City areas: check which name goes to which place, the art has no names
   - [ ] Cards, requirements and tooltips. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
     more with an icon for `v`
@@ -60,7 +64,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
 
 ## Graphics
 
-The Venus board and the icons are found, the cards are not, and no sign they were ever requested or sent.
+The Venus board and the icons are found. The cards are not, they are requested and we wait for them.
 Searched mostly by file name: local Mars assets, Downloads, Documents, Pictures, Gmail, Dropbox, Google Drive.
 
 Venus-related files we do have, in `~/Develop/bga/bga-assets/Mars`:
@@ -69,11 +73,12 @@ Venus-related files we do have, in `~/Develop/bga/bga-assets/Mars`:
 - `Venus/VenusBoard` - collected from the Amazonis punchboard and the rulebook PDF:
   - `PunchboardVenusEXTRA_BG1.jpg`, `PunchboardVenusEXTRA_BG2.jpg` - originals, print quality
   - `venus_board_0-30.png` - normal board, bonus at 8 (card) and 16 (TR)
-  - `venus_board_0-33.png` - board with a longer scale, bonus at 8 (card), 16 (colony) and 22 (TR)
+  - `venus_board_0-33.png` - for Amazonis: longer scale, bonus at 8 (card), 16 (colony) and 22 (TR). Not used yet, all maps have
+    the normal one
   - Venus icon, Venus tag, floater, wild resource, Hoverlord, Venuphile - small, from the PDF
 - `Colonies/floater.png` - floater icon
 
-To request from FryxGames:
+Still missing:
 
 - All project and corporation cards, with text and without text
 - Milestone, award and icons in print quality
@@ -90,8 +95,7 @@ To request from FryxGames:
 ## Already in code
 
 - 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`
-- `tagVenus` tracker in `misc/tracker_material.csv`
-- World government step is only a comment in `modules/PGameXBody.php` ("step 2: world goverment: venus only")
+- `tagVenus` tag type in `misc/tracker_material.csv`, its tracker is in `misc/venus_material.csv`
 - Card data for all 49 projects (213-261) and 5 corporations in `misc/other/data.txt`: cost, tags, requirements, effect text. Source unknown, check wording against the real cards
 
 ## Code scoping

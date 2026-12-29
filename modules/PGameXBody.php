@@ -46,7 +46,6 @@ abstract class PGameXBody extends PGameMachine {
             "var_colonies" => 108,
             "var_prelude_corps" => 109,
             "var_colonies_corps" => 110,
-            "var_venus" => 111,
         ]);
         $this->tokens->autoreshuffle = true;
         $this->tokens->autoreshuffle_custom["deck_main"] = "discard_main";
@@ -343,12 +342,15 @@ abstract class PGameXBody extends PGameMachine {
     }
 
     function isVenusVariant() {
-        return $this->getGameStateValue("var_venus") == 1;
+        return $this->bga->tableOptions->get(111) === 1;
     }
 
-    /** Not part of getTerraformingProgression: Venus does not end the game */
-    function isVenusTerraformed(): bool {
-        return $this->tokens->getTokenState("tracker_v") >= $this->getRulesFor("tracker_v", "max");
+    function isWorldGovernmentVariant() {
+        return $this->isVenusVariant() && $this->bga->tableOptions->get(112) === 0;
+    }
+
+    function isParameterAtMax(string $type): bool {
+        return $this->tokens->getTokenState("tracker_$type") >= $this->getRulesFor("tracker_$type", "max");
     }
 
     function isPreludeCorpsExcluded() {
@@ -2033,7 +2035,8 @@ abstract class PGameXBody extends PGameMachine {
         }
     }
 
-    function effect_placeTile(string $color, $object, $target) {
+    /** @param bool $withBonus false when World Government places it */
+    function effect_placeTile(string $color, $object, $target, bool $withBonus = true) {
         $this->systemAssertTrue("Invalid tile", $object);
         $this->systemAssertTrue("Invalid target", $target);
         $this->systemAssertTrue("Invalid tile, does not exists $object", $this->tokens->getTokenInfo($object));
@@ -2068,6 +2071,10 @@ abstract class PGameXBody extends PGameMachine {
         // notif
         $tile = $object;
         $this->triggerEffect($color, "place_tile", $tile);
+        if (!$withBonus) {
+            $this->notifyScoringUpdate();
+            return $object;
+        }
 
         // hex bonus
         $bonus = $this->getRulesFor($target, "r");
@@ -2285,7 +2292,8 @@ abstract class PGameXBody extends PGameMachine {
         );
     }
 
-    function effect_increaseParam($color, $type, $steps, $perstep = 1, array $options = []) {
+    /** @param bool $byGovernment raised by World Government: the player who chose it gets no rewards */
+    function effect_increaseParam($color, $type, $steps, $perstep = 1, bool $byGovernment = false) {
         if (!$color) {
             $color = $this->getActivePlayerColor();
         }
@@ -2302,7 +2310,9 @@ abstract class PGameXBody extends PGameMachine {
             }
         }
         $value = $this->tokens->setTokenState($token_id, $current + $inc);
-        $message = clienttranslate('${player_name} increases ${token_name} by ${steps} step/s to a value of ${counter_value}');
+        $message = $byGovernment
+            ? clienttranslate('${player_name} as World Government increases ${token_name} by ${steps} step/s to a value of ${counter_value}')
+            : clienttranslate('${player_name} increases ${token_name} by ${steps} step/s to a value of ${counter_value}');
         $this->notifyCounterDirect(
             $token_id,
             $value,
@@ -2325,14 +2335,19 @@ abstract class PGameXBody extends PGameMachine {
             $nvalue = $v >= 0 ? $v : "n" . -$v;
             $bounus_name = "param_{$type}_{$nvalue}";
             $bonus = $this->getRulesFor($bounus_name, "r");
+            if ($byGovernment && (!in_array($bonus, ["t", "w"]) || $this->isParameterAtMax($bonus))) {
+                $bonus = ""; // only another parameter still goes up
+            }
             if ($bonus) {
                 //$this->debugLog("-param bonus $bonus");
                 $this->notifyMessageWithTokenName(clienttranslate('Parameter ${token_name} increase triggers a bonus'), $token_id);
-                $this->putInEffectPool($color, $bonus);
+                $this->putInEffectPool($color, $bonus, $byGovernment ? "op_gov" : "");
             }
         }
 
-        $this->effect_incTerraformingRank($color, $steps, ["reason_tr" => $this->getReason("op_$type")]);
+        if (!$byGovernment) {
+            $this->effect_incTerraformingRank($color, $steps, ["reason_tr" => $this->getReason("op_$type")]);
+        }
         if ($type != "v" && $this->getTerraformingProgression() >= 100) {
             $this->notifyWithName("message_warning", clienttranslate("The terraforming is complete!!!"));
         }
@@ -2546,14 +2561,23 @@ abstract class PGameXBody extends PGameMachine {
             }
             return null;
         }
-        // step 2: world goverment: venus only
+        // step 2: World Government, Venus only
+        if ($this->isWorldGovernmentVariant()) {
+            $this->machine->queue("gov");
+            $this->machine->queue("solar"); // the rest of the phase
+            return null;
+        }
+        $this->effect_endOfSolarPhase();
+        return null;
+    }
+
+    function effect_endOfSolarPhase() {
         // step 3: colony production
         $this->effect_colonyProduction();
         $current_player_id = $this->getCurrentStartingPlayer();
         $player_id = $this->getPlayerAfter($current_player_id);
         $this->setCurrentStartingPlayer($player_id);
         $this->machine->queue("research", 1, 1, $this->custom_getPlayerColorById($player_id));
-        return null;
     }
 
     function effect_finalScoring(): int {
@@ -2620,7 +2644,7 @@ abstract class PGameXBody extends PGameMachine {
                     ? clienttranslate('The goal was to complete the terraforming, including Venus, by the end of generation ${maxgen}')
                     : clienttranslate('The goal was to complete the terraforming by the end of generation ${maxgen}');
                 $this->notifyMessage($goal, ["maxgen" => $maxgen]);
-                if ($this->getTerraformingProgression() >= 100 && (!$this->isVenusVariant() || $this->isVenusTerraformed())) {
+                if ($this->getTerraformingProgression() >= 100 && (!$this->isVenusVariant() || $this->isParameterAtMax("v"))) {
                     $win = true;
                 }
             }
@@ -3677,10 +3701,14 @@ abstract class PGameXBody extends PGameMachine {
 
     function queuePlayersTurn($player_id, $give_time = true, $inc_turn = true) {
         $this->setNextActivePlayerCustom($player_id, $give_time, $inc_turn);
-        $this->setGameStateValue("turn_master", $player_id);
+        $this->setTurnMaster($player_id);
         $color = $this->custom_getPlayerColorById($player_id);
         //$this->undoSavepoint();
         $this->machine->queue("turn", 1, 1, $color);
+    }
+
+    function setTurnMaster(int $playerId): void {
+        $this->setGameStateValue("turn_master", $playerId);
     }
 
     function getTurnMaster() {

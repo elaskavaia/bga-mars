@@ -77,7 +77,7 @@ class Operation_w extends AbsOperationTile {
             return 1; // skip placing tile
         }
 
-        $this->game->effect_increaseParam($owner, "w", 1);
+        $this->game->effect_increaseParam($owner, "w", 1, 1, $this->isByGovernment());
 
         $tile = $this->effect_placeTile();
         $this->game->triggerEffect($owner, "place_ocean", $tile);

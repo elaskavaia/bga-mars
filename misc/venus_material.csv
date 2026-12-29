@@ -15,6 +15,31 @@ v|Venus||||||||||||||'max'=>30
 #set create=
 #set location=
 v|Increase Venus
+gov|World Government Terraforming
+solar|Solar Phase
+
+#counter of tags
+#set id=tracker_{num}
+#set type=tracker badge
+#set create=4
+#set location=player_tags_{COLOR}
+tagVenus|Count of Venus tags
+
+#milestone and award, in addition to the 5 of the map
+#set _tr=text
+#set type=
+#set create=1
+#set count=1
+#set id=milestone_{num}
+#set location=display_milestones
+6|Hoverlord|7|resFloater|||8|(resFloater>=7)||5||Having at least 7 floater resources on your cards||||'min'=>7
+#set id=award_{num}
+#set location=display_awards
+6|Venuphile|8|tagVenus|||20|||||Having the most Venus tags in play.
+#set _tr=
+#set count=
+#set create=
+#set location=
 
 #parameter bonuses
 #set id=param_v_{num}

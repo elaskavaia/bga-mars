@@ -69,6 +69,11 @@ abstract class AbsOperation {
         return array_get($split, $index, ""); // context of effect
     }
 
+    /** World Government does it: the player who chose it gets no rewards */
+    protected function isByGovernment(): bool {
+        return $this->getContext() === "op_gov";
+    }
+
     protected function getMinCount(): int {
         return (int) ($this->op_info["mcount"] ?? $this->getCount());
     }

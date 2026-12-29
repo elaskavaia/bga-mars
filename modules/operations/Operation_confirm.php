@@ -23,6 +23,10 @@ class Operation_confirm extends AbsOperation {
         return false;
     }
 
+    function getPrompt() {
+        return $this->isByGovernment() ? clienttranslate('${you} must confirm or undo') : parent::getPrompt();
+    }
+
     function getPrimaryArgType() {
         return '';
     }

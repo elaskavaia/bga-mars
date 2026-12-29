@@ -6,7 +6,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /** The Venus parameter: raising it, its bonuses, requirements and the end of the game, see RULES_VENUS.md */
 final class Campaign_VenusTest extends AbstractCampaignTestCase {
-    private const VENUS = ["venus" => 1];
+    /** World Government has its own test */
+    private const VENUS = ["venus" => 1, "world_government" => 1];
+    private const HOVERLORD = "milestone_6";
+    private const VENUPHILE = "award_6";
+    /** Holds floaters, from Colonies */
+    private const JOVIAN_LANTERNS = "card_main_C18";
     private const AIR_SCRAPPING = "card_stanproj_9";
     private const LAST_SOLO_GENERATION = 14;
 
@@ -114,6 +119,41 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
         $this->assertAwaited([self::FIRST, self::SECOND], "research");
     }
 
+    public function testHoverlordNeeds7Floaters(): void {
+        $this->start(["colonies" => 1]);
+        $this->putInPlay(self::FIRST, self::JOVIAN_LANTERNS);
+        $this->addFloaters(6);
+        $this->assertSame(MA_ERR_PREREQ, $this->getHoverlordError());
+        $this->addFloaters(7);
+        $this->respond(self::FIRST, "stan", self::AIR_SCRAPPING);
+        $this->respond(self::FIRST, "claim", self::HOVERLORD);
+
+        $this->assertTrackers(self::FIRST, ["m" => 100 - 15 - 8]);
+        $this->assertSame(1, $this->game->tokens->countTokensInLocation(self::HOVERLORD));
+    }
+
+    public function testOnly3Of6MilestonesAreClaimed(): void {
+        $this->start(["colonies" => 1]);
+        $this->putInPlay(self::FIRST, self::JOVIAN_LANTERNS);
+        $this->addFloaters(7);
+        foreach ([1, 2, 3] as $number) {
+            $marker = $this->game->createPlayerMarker(self::SECOND);
+            $this->game->tokens->moveToken($marker, "milestone_$number", 1);
+        }
+        $this->assertSame(MA_ERR_MAXREACHED, $this->getHoverlordError());
+    }
+
+    public function testVenuphileIsForMostVenusTags(): void {
+        $this->start();
+        $this->setTrackers(["tagVenus_" . self::FIRST => 1, "tagVenus_" . self::SECOND => 2]);
+        $this->respond(self::FIRST, "fund", self::VENUPHILE);
+
+        $table = [];
+        $this->game->scoreAward(self::VENUPHILE, $table);
+        $this->assertSame(0, $table[$this->getPlayerId(self::FIRST)]["total"]);
+        $this->assertSame(5, $table[$this->getPlayerId(self::SECOND)]["total"]);
+    }
+
     public static function provideSoloEnd(): array {
         return [
             "all four parameters" => [["v" => 30] + self::TERRAFORMED, 14],
@@ -140,13 +180,15 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
         $this->assertSame([], array_filter($this->game->token_types, fn($info) => array_get($info, "deck") === "Venus"));
         $this->assertNull($this->game->tokens->getTokenInfo("tracker_v"));
         $this->assertNull($this->game->tokens->getTokenInfo(self::AIR_SCRAPPING));
+        $this->assertNull($this->game->tokens->getTokenInfo(self::HOVERLORD));
+        $this->assertNull($this->game->tokens->getTokenInfo("tracker_tagVenus_" . self::FIRST));
     }
 
     /** Games on BGA that are older than the option have no value for it */
     public function testGameThatStartedBeforeTheOption(): void {
         $this->driver->start(2, ["prelude" => 1]);
         $state = $this->driver->saveState();
-        unset($state["globals"]["var_venus"], $state["options"][111]);
+        unset($state["options"][111]);
         $this->driver->loadState($state);
         (new RandomPlayer($this->driver, 1))->play(60);
 
@@ -154,8 +196,19 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
         $this->assertSame([], $this->driver->getErrors());
     }
 
-    private function start(): void {
-        $this->startWith([self::FIRST => ["card_corp_8", "card_main_1"], self::SECOND => ["card_corp_3", "card_main_84"]], self::VENUS);
+    private function getHoverlordError(): int {
+        $claim = $this->game->getOperationInstanceFromType("claim", self::FIRST);
+        return $claim->arg()["info"][self::HOVERLORD]["q"];
+    }
+
+    private function addFloaters(int $total): void {
+        for ($i = 1; $i <= $total; $i++) {
+            $this->game->dbSetTokenLocation("resource_" . self::FIRST . "_$i", self::JOVIAN_LANTERNS, 1);
+        }
+    }
+
+    private function start(array $options = []): void {
+        $this->startWith([self::FIRST => ["card_corp_8", "card_main_1"], self::SECOND => ["card_corp_3", "card_main_84"]], $options + self::VENUS);
         $this->setTrackers(["m_" . self::FIRST => 100]);
     }
 

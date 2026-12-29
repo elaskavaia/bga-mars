@@ -4160,7 +4160,7 @@ var GameXBody = /** @class */ (function (_super) {
             this.setupHexes(mapnum);
             this.setupMilestonesAndAwards(mapnum);
             if (this.isVenusExpansionEnabled())
-                VenusExpansion.setup();
+                VenusExpansion.setup(this);
             _super.prototype.setup.call(this, gamedatas);
             if (this.isVenusExpansionEnabled())
                 VenusExpansion.setupColonyProjectOnTile(this);
@@ -5465,6 +5465,9 @@ var GameXBody = /** @class */ (function (_super) {
             res += this.generateTooltipSection(_("Holds"), _(displayInfo.holds));
             res += this.generateTooltipSection(_("Victory Points"), vp);
             res += this.generateTooltipSection(_("Playability"), errors, true, "tt_error");
+        }
+        if (this.isVenusExpansionEnabled() && [this.CON.MA_CARD_TYPE_MILESTONE, this.CON.MA_CARD_TYPE_AWARD].includes(type)) {
+            res += this.generateTooltipSection(_("Venus Next"), VenusExpansion.getMilestonesTooltip());
         }
         return res;
     };
@@ -7912,9 +7915,21 @@ var VenusExpansion = /** @class */ (function () {
     function VenusExpansion() {
     }
     /** Has to run before the tokens are placed */
-    VenusExpansion.setup = function () {
+    VenusExpansion.setup = function (game) {
         $("ebd-body").classList.add("exp-venus");
         $("tracker_w_param").insertAdjacentHTML("afterend", "<div id=\"tracker_v_param\" class=\"params_line\">\n        <div class=\"token_img venus_icon\"></div>\n        <div class=\"groupline\"><div id=\"tracker_v\" class=\"tracker param\"></div>%</div>\n      </div>");
+        $("main_board").insertAdjacentHTML("beforeend", "<div id=\"venus_board\"><div id=\"alt_tracker_v\" class=\"tracker param\"></div></div>");
+        for (var _i = 0, _a = ["milestone", "award"]; _i < _a.length; _i++) {
+            var type = _a[_i];
+            var name_12 = _(game.gamedatas.token_types["".concat(type, "_6")].name);
+            $("venus_board").insertAdjacentHTML("beforeend", "<div id=\"".concat(type, "_6\" class=\"").concat(type, " mileaw_venus\"><div id=\"").concat(type, "_label_6\" class=\"").concat(type, "_label\">").concat(name_12, "</div></div>"));
+        }
+        document.querySelectorAll('.badge[id*="tracker_tagJovian_"]').forEach(function (jovian) {
+            var venus = jovian.cloneNode();
+            venus.id = jovian.id.replace("Jovian", "Venus");
+            venus.classList.replace("tracker_tagJovian", "tracker_tagVenus");
+            jovian.after(venus);
+        });
     };
     /** The project is in the panel, but the colonies tile has it printed too, so a click there does the same */
     VenusExpansion.setupColonyProjectOnTile = function (game) {
@@ -7931,6 +7946,9 @@ var VenusExpansion = /** @class */ (function () {
     };
     VenusExpansion.updateColonyProjectOnTile = function (game) {
         game.updateTooltip("card_stanproj_8", "colo_fleet_project"); // does nothing when it is not on the page
+    };
+    VenusExpansion.getMilestonesTooltip = function () {
+        return _("With Venus Next there is one more milestone and one more award, still only 3 milestones may be claimed and only 3 awards funded.");
     };
     VenusExpansion.getParameterTooltip = function () {
         return _("This global parameter starts with 0% and ends with 30%, each step is 2%. It gives terraform rating like the others, but it does not have to be at maximum to end the game.");
