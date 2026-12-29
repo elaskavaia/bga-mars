@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+use PHPUnit\Framework\Attributes\DataProvider;
+
+/** Requirements of project cards, and the cards that bend them. */
+final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
+    /** Global requirements are +2 or -2 steps */
+    private const INVENTRIX = "card_corp_6";
+    private const ECOLINE = "card_corp_3";
+    /** The same for the next card this generation */
+    private const SPECIAL_DESIGN = "card_main_206";
+    /** At least 4% oxygen */
+    private const WORMS = "card_main_130";
+    /** At most 5% oxygen */
+    private const COLONIZER_TRAINING_CAMP = "card_main_1";
+    /** At least 4 degrees */
+    private const FARMING = "card_main_118";
+    /** At most -18 degrees */
+    private const ARCHAEBACTERIA = "card_main_42";
+    /** At least 4 oceans */
+    private const GREAT_DAM = "card_main_136";
+    /** At most 3 oceans */
+    private const DUST_SEALS = "card_main_119";
+    /** At least 3 science tags */
+    private const GENE_REPAIR = "card_main_91";
+
+    public static function provideGlobalRequirements(): array {
+        return [
+            "oxygen min" => [self::WORMS, "o", 4, 1, -1],
+            "oxygen max" => [self::COLONIZER_TRAINING_CAMP, "o", 5, 1, 1],
+            "temperature min" => [self::FARMING, "t", 4, 2, -1],
+            "temperature max" => [self::ARCHAEBACTERIA, "t", -18, 2, 1],
+            "oceans min" => [self::GREAT_DAM, "w", 4, 1, -1],
+            "oceans max" => [self::DUST_SEALS, "w", 3, 1, 1],
+        ];
+    }
+
+    /** @param int $direction where the requirement is not met */
+    #[DataProvider("provideGlobalRequirements")]
+    public function testGlobalRequirement(string $card, string $parameter, int $limit, int $step, int $direction): void {
+        $this->start(self::ECOLINE);
+        $this->assertLastPlayable($limit, $card, $parameter, $step * $direction);
+    }
+
+    #[DataProvider("provideGlobalRequirements")]
+    public function testInventrixBendsItTwoSteps(string $card, string $parameter, int $limit, int $step, int $direction): void {
+        $this->start(self::INVENTRIX);
+        $this->assertLastPlayable($limit + 2 * $step * $direction, $card, $parameter, $step * $direction);
+    }
+
+    public function testInventrixDoesNotBendTagRequirement(): void {
+        $this->start(self::INVENTRIX);
+        $this->assertTrackers(self::FIRST, ["pdelta" => 2, "tagScience" => 1]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::GENE_REPAIR));
+    }
+
+    public function testWildTagCountsForTagRequirement(): void {
+        $this->start(self::ECOLINE);
+        $this->setTrackers(["tagScience_" . self::FIRST => 2]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::GENE_REPAIR));
+
+        $this->setTrackers(["tagWild_" . self::SECOND => 1]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::GENE_REPAIR), "it belongs to the other player");
+
+        $this->setTrackers(["tagWild_" . self::FIRST => 1]);
+        $this->assertSame(MA_OK, $this->game->precondition(self::FIRST, self::GENE_REPAIR));
+    }
+
+    public function testSpecialDesignBendsOnlyTheNextCard(): void {
+        $this->start(self::ECOLINE, [self::SPECIAL_DESIGN, self::WORMS, self::GREAT_DAM]);
+        $this->setTrackers(["m_" . self::FIRST => 100, "o" => 2, "w" => 2]);
+        $this->assertSame([self::SPECIAL_DESIGN], $this->getTargets(self::FIRST, "card"));
+
+        $this->respond(self::FIRST, "card", self::SPECIAL_DESIGN);
+        $this->assertEqualsCanonicalizing([self::WORMS, self::GREAT_DAM], $this->getTargets(self::FIRST, "card"));
+
+        $this->respond(self::FIRST, "card", self::GREAT_DAM);
+        $this->respond(self::FIRST, "confturn");
+        $this->respond(self::SECOND, "pass");
+        $this->assertAwaited([self::FIRST]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::WORMS));
+    }
+
+    private function start(string $corporation, array $cards = [self::DUST_SEALS]): void {
+        $this->startWith([self::FIRST => [$corporation, ...$cards], self::SECOND => ["card_corp_8", "card_main_84"]]);
+    }
+
+    private function assertLastPlayable(int $value, string $card, string $parameter, int $step): void {
+        $this->setTrackers([$parameter => $value]);
+        $this->assertSame(MA_OK, $this->game->precondition(self::FIRST, $card), "$parameter is $value");
+        $value += $step;
+        $this->setTrackers([$parameter => $value]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, $card), "$parameter is $value");
+    }
+}

@@ -94,18 +94,6 @@ final class Campaign_EndGameTest extends AbstractCampaignTestCase {
         $this->assertTrue($this->driver->isOver());
     }
 
-    /** @param array $states by tracker name without the prefix */
-    private function setTrackers(array $states): void {
-        foreach ($states as $name => $state) {
-            $this->game->tokens->setTokenState("tracker_$name", $state);
-        }
-    }
-
-    private function placeTile(string $color, string $type, string $hex): void {
-        $tile = $this->game->tokens->getTokenOfTypeInLocation("{$type}_", "limbo");
-        $this->game->tokens->moveToken($tile["key"], $hex, $this->game->getPlayerNoById($this->getPlayerId($color)));
-    }
-
     /** @param array $expected by category of the score summary */
     private function assertScore(string $color, array $expected): void {
         $playerId = $this->getPlayerId($color);

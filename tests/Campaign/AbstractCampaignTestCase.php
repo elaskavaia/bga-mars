@@ -9,6 +9,7 @@ abstract class AbstractCampaignTestCase extends TestCase {
     /** Colors in turn order, as in gameinfos.inc.php */
     protected const FIRST = "ff0000";
     protected const SECOND = "008000";
+    protected const THIRD = "0000ff";
 
     protected GameDriver $driver;
     protected GameWrapper $game;
@@ -39,8 +40,13 @@ abstract class AbstractCampaignTestCase extends TestCase {
     }
 
     protected function respond(string $color, string $type, string|array|null $target = null): void {
+        $this->respondWith($color, $type, $target === null ? [] : ["target" => $target]);
+    }
+
+    /** @param array $args as the client sends them, for more than a target */
+    protected function respondWith(string $color, string $type, array $args): void {
         $id = (int) $this->getOperation($color, $type)["id"];
-        $this->driver->resolve($this->getPlayerId($color), $id, $target === null ? [] : ["target" => $target]);
+        $this->driver->resolve($this->getPlayerId($color), $id, $args);
     }
 
     protected function skip(string $color, string $type): void {
@@ -71,6 +77,23 @@ abstract class AbstractCampaignTestCase extends TestCase {
         return $operations[$type];
     }
 
+    /** @param array $states by tracker name without the prefix, colors included, i.e. ["o" => 14, "tr_ff0000" => 35] */
+    protected function setTrackers(array $states): void {
+        foreach ($states as $name => $state) {
+            $this->game->tokens->setTokenState("tracker_$name", $state);
+        }
+    }
+
+    protected function placeTile(string $color, string $type, string $hex): void {
+        $tile = $this->game->tokens->getTokenOfTypeInLocation("{$type}_", "limbo");
+        $this->game->tokens->moveToken($tile["key"], $hex, $this->game->getPlayerNoById($this->getPlayerId($color)));
+    }
+
+    /** For cards that are not what the test is about: in play, without their immediate effects */
+    protected function putInPlay(string $color, string $card): void {
+        $this->game->tokens->moveToken($card, "tableau_$color", MA_CARD_STATE_TAGUP);
+    }
+
     protected function getPlayerId(string $color): int {
         return (int) $this->game->getPlayerIdByColor($color);
     }
@@ -81,6 +104,10 @@ abstract class AbstractCampaignTestCase extends TestCase {
 
     protected function assertLocation(string $location, string $token, string $message = ""): void {
         $this->assertSame($location, $this->game->tokens->getTokenLocation($token), $message);
+    }
+
+    protected function assertTracker(int $expected, string $type, string $message = ""): void {
+        $this->assertSame($expected, (int) $this->game->tokens->getTokenState("tracker_$type"), $message);
     }
 
     /** @param array $expected by tracker type, i.e. ["m" => 36, "pm" => 1] */

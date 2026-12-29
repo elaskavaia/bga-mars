@@ -2,8 +2,7 @@
 
 Status: active on branch `venus` since 2026-12-29, with placeholder graphics. No code started.
 
-Next step: regression tests of the code Venus will touch (see Safety net, the harness is done, see
-[HARNESS.md](HARNESS.md)), still request the graphics from FryxGames (list below).
+Next step: tests of the client (see Safety net), still request the graphics from FryxGames (list below).
 
 ## Ground rules
 
@@ -158,13 +157,15 @@ Client part:
 ### Tests for the existing game
 
 - [x] A few scripted turns and the final scoring of the base game (`tests/Campaign`)
-- No whole games in the suite, they are too slow. Play them by hand with the harness after a big change
-- End of generation: production, end of game check, colony production, first player change, research
-- Parameter increase: TR, bonuses, triggers, at max
-- Card requirements, including the temperature adjustment and wild tags
-- Card resources as payment (Psychrophiles)
-- Which cards are in the deck for each option, solo win check
-- Snapshots of the base game and Colonies, to compare before and after Venus changes
+- No whole games in the suite, one takes about 7 seconds. Play them by hand with the harness after a big change
+- [x] End of generation: production, end of game check, colony production, first player change, research
+- [x] Parameter increase: TR, bonuses, triggers, at max
+- [x] Card requirements, including the temperature adjustment and wild tags
+- [x] Card resources as payment (Psychrophiles)
+- [x] Which cards are in the deck for each option, solo win check
+- [ ] Client: page load with every option, what Venus will touch, live updates, dialogs
+- Snapshots of the base game and Colonies: render them from the last commit before Venus and compare by eye. Not kept in
+  git, the seeds always give the same game
 
 ## Proposed plan
 
