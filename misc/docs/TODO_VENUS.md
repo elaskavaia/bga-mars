@@ -16,3 +16,10 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
   `prediscard` was accepted before `keep`, which left `keep` with no cards.
   The client offers only the first one, so it takes a hand-made request.
 * [ ] Typo in colo_material.csv, Luna Governor (C20): "Requires 3 Earch tags", should be "Earth"
+* [ ] CEO's Favorite Project (149) played with no card to add to (`none`): a resource is moved to the location
+  `none`, the log says "moves Resource into none" and the client reports an unknown place. Not counted anywhere, so
+  no effect on the score. `Operation_acard149::effect` needs the same check for `none` as `Operation_ores`.
+* [ ] Draw until a tag (`Operation_draw`): the card that a player reveals and takes stays in the reveal area on the
+  pages of all other players until it is played or they reload. `getPlaceRedirect` in
+  GameXBody.ts returns `nop` for the hand of another player, so the card stays in `#reveal`. It should go to `limbo`.
+  After the fix, remove the exception for `reveal` in ClientPage.spec.ts.

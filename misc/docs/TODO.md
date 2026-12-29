@@ -33,6 +33,10 @@ Build passes with 21 warnings; the red-flagged one may become blocking like the 
 
 ## Client - Both layouts
 
+* [ ] Look at the recoloring of player names in the title (upldateColorMapping, called by restoreMainBar in
+  GameBasics.ts). It goes over the whole title on every notification, even when the title did not change, and
+  replaces player colors with the color blind ones (#113583). Not a speed problem: about 4 microseconds in Chrome,
+  but 100 ms in jsdom, so the harness runs it only once after a replay.
 
 ## Client - Digital layout
 
