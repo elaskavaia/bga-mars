@@ -8,18 +8,20 @@ client code. Ported from `../bga-euro`, adapted to `states.inc.php` and dojo.
 - `npm run play` - play the default scenario, then render it
 - `npm run play:only -- tests/Harness/plays/midgame.json <dir>` - play a scenario into a directory
 - `npm run play:render -- <dir>` - render what was played there
-- Without a directory both use `tests/Harness/staging` (not in git)
+- Without a directory both use `staging` at the top level (not in git, not synced)
 
 Output:
 
-- `snapshot.png`, `snapshot.html` - the page as the player sees it
+- `snapshot.png`, `snapshot.html` - the page as the player sees it, with the game log. Only the card catalog reacts to
+  clicks
+- `inspect.html` - what the snapshot cannot show: all tooltips, and the elements with click handlers
 - `gamedatas.json` - what the client gets on page load
 - `notifications.json` - what the client got during the game
 - `state.json` - the whole game, `GameDriver::loadState` continues from it
 
 Both commands print errors and exit with 1 if there are any, a PHP warning stops `play:only`. It also prints soft
-blocks and the moves that were offered but the server refused, those do not change the exit code. Set `HARNESS_WIDTH` and `HARNESS_HEIGHT` for the
-screenshot size, `CHROME_BIN` for the browser.
+blocks and the moves that were offered but the server refused, those do not change the exit code. Set
+`HARNESS_WIDTH` and `HARNESS_HEIGHT` for the screenshot size, `CHROME_BIN` for the browser.
 
 ## Scenario
 
@@ -58,6 +60,8 @@ throws.
 - A game continued from `state.json` shuffles differently than the original, the random state is not saved
 - The tie-break score is not kept
 - Moving a token that does not exist creates it, on the server nothing happens
-- Notifications are recorded but not replayed in the client, there are no animations
-- The page has only the BGA elements and styles that the game needs, colors and spacing around the game differ
+- Notifications only fill the game log, they are not replayed in the client and there are no animations
+- The page has only the BGA elements that the game needs. Their styles are in `tests/Harness/common.css`, copied from
+  `../bga-viscounts`, which took the values from a Studio table
+- FontAwesome comes from `node_modules` (4.7, free license), only for the snapshot: on BGA the page already has it
 - A framework function that is not faked does nothing, `render.js` lists the ones that were called

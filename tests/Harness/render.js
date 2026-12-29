@@ -1,19 +1,34 @@
-/** Renders the output of play.php to snapshot.html and snapshot.png. Usage: node render.js [dir] */
+/** Renders the output of play.php to snapshot.html, snapshot.png and inspect.html. Usage: node render.js [dir] */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { loadPage, root } = require("./page");
+const { buildInspection } = require("./inspect");
 
-const dir = path.resolve(process.argv[2] ?? path.join(__dirname, "staging"));
-const { dom, document, errors, tooltips, unfaked } = loadPage(JSON.parse(fs.readFileSync(path.join(dir, "gamedatas.json"), "utf8")));
+const dir = path.resolve(process.argv[2] ?? path.join(root, "staging"));
+const readJson = (name) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"));
+const page = loadPage(readJson("gamedatas"), readJson("notifications"));
+const { dom, document, errors, tooltips, unfaked } = page;
 
-const css = fs.readFileSync(path.join(root, "terraformingmars.css"), "utf8");
-const layout = `#page-content { display: flex; flex-wrap: wrap; } #page-title { width: 100%; background: #eee; padding: 8px; }
-  #left-side { flex: 1; min-width: 0; } #right-side { width: 280px; } .action-button { background: #4871b6; color: #fff; padding: 4px 8px; margin: 2px; }`;
-const head = `<base href="file://${root}/"><style>${layout}</style><style>${css}</style></head>`;
+const styles = ["tests/Harness/common.css", "terraformingmars.css"].map((file) => fs.readFileSync(path.join(root, file), "utf8"));
+const icons = `<link rel="stylesheet" href="node_modules/font-awesome/css/font-awesome.min.css">`;
+const head = `<base href="file://${root}/">${icons}${styles.map((css) => `<style>${css}</style>`).join("")}`;
+// the client code does not run in the snapshot, but the card catalog should open
+const script = `<script>
+  document.addEventListener("click", (event) => {
+    const toggle = event.target.closest(".expandabletoggle");
+    if (!toggle) return;
+    event.preventDefault();
+    const arrow = toggle.querySelector(".icon20").classList;
+    const isOpen = arrow.toggle("icon20_collapse");
+    arrow.toggle("icon20_expand", !isOpen);
+    toggle.closest(".expandable").querySelector(".expandablecontent").style.display = isOpen ? "block" : "none";
+  });
+</script>`;
 const html = path.join(dir, "snapshot.html");
-fs.writeFileSync(html, dom.serialize().replace("</head>", () => head));
+fs.writeFileSync(html, dom.serialize().replace("</head>", () => `${head}${script}</head>`));
+fs.writeFileSync(path.join(dir, "inspect.html"), buildInspection(page, head));
 
 const buttons = [...document.querySelectorAll("#generalactions .action-button")].map((button) => button.textContent.trim());
 console.log(`title: ${document.getElementById("pagemaintitletext").textContent}`);
@@ -23,7 +38,7 @@ errors.forEach((error) => console.log(`ERROR: ${error}`));
 
 const png = path.join(dir, "snapshot.png");
 fs.rmSync(png, { force: true });
-const { HARNESS_WIDTH: width = 1800, HARNESS_HEIGHT: height = 2400 } = process.env;
+const { HARNESS_WIDTH: width = 1800, HARNESS_HEIGHT: height = 1400 } = process.env;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "harness-"));
 const args = ["--headless=new", "--disable-gpu", "--no-first-run", "--hide-scrollbars", "--allow-file-access-from-files"];
 args.push(`--user-data-dir=${profile}`, `--window-size=${width},${height}`, `--screenshot=${png}`, `file://${html}`);

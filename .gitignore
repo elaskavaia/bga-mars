@@ -116,5 +116,5 @@ src/css/*.map
 **/*.swp
 
 tests/out.jsa
-tests/Harness/staging/
+staging/
 .phpunit.result.cache

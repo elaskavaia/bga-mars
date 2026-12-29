@@ -8,7 +8,7 @@ require_once "modules/_autoload.php";
 set_error_handler(fn($level, $message, $file, $line) => throw new ErrorException($message, 0, $level, $file, $line));
 
 $scenario = json_decode(file_get_contents($argv[1] ?? __DIR__ . "/plays/setup.json"), true, flags: JSON_THROW_ON_ERROR);
-$output = $argv[2] ?? __DIR__ . "/staging";
+$output = $argv[2] ?? "staging";
 $seed = $scenario["seed"] ?? 1;
 
 ob_start(); // the stubs echo what BGA would log

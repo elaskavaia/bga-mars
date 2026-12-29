@@ -26,22 +26,60 @@ function fillTemplate(gamedatas, playerId) {
   return fill(template, { CURRENT_PLAYER_COLOR: gamedatas.players[playerId].color, PLAYER_NUMBER: boards.length });
 }
 
-function buildPage(gamedatas, playerId) {
-  const panel = (p) => `
-    <div id="overall_player_board_${p.id}" class="player-board">
-      <div class="player-name" id="player_name_${p.id}"><a style="color:#${p.color}">${p.name}</a></div>
-      <div id="player_board_${p.id}" class="player_board_content">
-        <span id="player_score_${p.id}">0</span><i id="icon_point_${p.id}"></i>
-        <div id="player_panel_content_${p.color}" class="player_panel_content"></div>
+const getActivePlayers = ({ gamestate }) => (gamestate.multiactive ?? [gamestate.active_player]).map(Number);
+
+/** BGA puts a dark halo around light colors and a white one around the rest */
+function getNameStyle(color) {
+  const [red, green, blue] = color.match(/../g).map((part) => parseInt(part, 16));
+  const halo = 0.299 * red + 0.587 * green + 0.114 * blue > 153 ? "black" : "white";
+  const shadow = [1, 2, 3].map((size) => `0 0 ${size}px var(--game-bga-text-shadow-color-${halo})`).join(", ");
+  return `color: var(--color-mapping_${color}, #${color}); text-shadow: ${shadow};`;
+}
+
+/** Copied from a Studio table without what only BGA uses: images, flag, rank, clock */
+function buildPlayerPanel({ id, color, name }, isCurrent, isActive) {
+  const show = (visible) => `style="display: ${visible ? "block" : "none"}"`;
+  return `
+    <div id="overall_player_board_${id}" class="player-board${isCurrent ? " current-player-board" : ""}" style="border-color: #${color};">
+      <div class="player_board_inner" id="player_board_inner_${color}">
+        <div class="emblemwrap" id="avatarwrap_${id}" ${show(!isActive)}><i class="fa fa-user avatar"></i></div>
+        <div class="emblemwrap" id="avatar_active_wrap_${id}" ${show(isActive)}><i class="fa fa-hourglass-half"></i></div>
+        <div class="player-name" id="player_name_${id}">
+          <a style="${getNameStyle(color)}">${name}</a>
+          <i id="player_${id}_status" class="fa fa-circle status_online player_status"></i>
+        </div>
+        <div id="player_board_${id}" class="player_board_content">
+          <div class="player_score">
+            <span id="player_score_${id}" class="player_score_value">0</span> <i class="fa fa-star" id="icon_point_${id}"></i>
+          </div>
+          <div class="player-board-game-specific-content"></div>
+          <div class="player_table_status" id="player_table_status_${id}" style="display: none;"></div>
+        </div>
+        ${isCurrent ? '<div id="current_player_board"></div>' : ""}
+        <div id="player_panel_content_${color}" class="player_panel_content"></div>
       </div>
     </div>`;
-  return `<!doctype html><html><head></head><body><div id="ebd-body"><div id="page-content">
-    <div id="page-title"><div id="gameaction_status_wrap"><span id="gameaction_status"></span></div>
-      <div id="pagemaintitle_wrap"><span id="pagemaintitletext"></span><span id="generalactions"></span></div></div>
-    <div id="left-side"><div id="game_play_area">${fillTemplate(gamedatas, playerId)}</div></div>
-    <div id="right-side"><div id="player_boards">${gamedatas.playerorder.map((id) => panel(gamedatas.players[id])).join("")}</div>
-      <div id="logs_wrap"><div id="logs"></div></div></div>
-  </div></div></body></html>`;
+}
+
+/** Same nesting as on BGA, the game and common.css style it by these ids */
+function buildPage(gamedatas, playerId) {
+  const active = getActivePlayers(gamedatas);
+  const panels = gamedatas.playerorder.map((id) => buildPlayerPanel(gamedatas.players[id], id == playerId, active.includes(Number(id))));
+  return `<!doctype html><html><head><meta charset="utf-8"></head><body id="ebd-body" class="desktop_version">
+    <div id="ingame_menu"></div>
+    <div id="overall-content"><div id="page-content"><div id="leftright_page_wrapper">
+      <div id="left-side-wrapper"><div id="left-side">
+        <div id="page-title" class="roundedbox">
+          <div id="pagemaintitle_wrap" class="roundedboxinner"><div id="maintitlebar_content">
+            <span id="pagemaintitletext"></span><div id="generalactions"></div></div></div>
+          <div id="gameaction_status_wrap" class="roundedboxinner" style="display:none"><span id="gameaction_status"></span></div>
+        </div>
+        <div id="game_play_area_wrap"><div id="game_play_area">${fillTemplate(gamedatas, playerId)}</div></div>
+      </div></div>
+      <div id="right-side"><div id="right-side-first-part"><div id="player_boards">
+        ${panels.join("")}</div></div>
+        <div id="logs_wrap"><div id="logs"></div></div></div>
+    </div></div></div></body></html>`;
 }
 
 function fakeDojo(document, node) {
@@ -85,6 +123,7 @@ function fakeDojo(document, node) {
     },
     connect: (target, event, scope, method) => {
       const handler = typeof scope == "function" ? scope : typeof method == "function" ? method.bind(scope) : (e) => scope[method](e);
+      if (typeof method == "string") Object.defineProperty(handler, "name", { value: method });
       node(target)?.addEventListener(event.replace(/^on/, ""), handler);
       return handler;
     },
@@ -101,12 +140,13 @@ function fakeDojo(document, node) {
 
 /** What the game inherits from ebg.core.gamegui */
 function addFramework(framework, { dojo, node, document, errors, tooltips, unfaked, playerId }) {
-  const substitute = (text, args) =>
-    String(text ?? "").replace(/\$\{(\w+)\}/g, (_match, key) => {
+  function substitute(text, args) {
+    return String(text ?? "").replace(/\$\{(\w+)\}/g, (_match, key) => {
       const value = args?.[key];
       if (value === undefined || value === null) errors.push(`No value for \${${key}} in "${text}"`);
-      return value?.log !== undefined ? framework.format_string_recursive(value.log, value.args) : value ?? "";
+      return value?.log !== undefined ? this.format_string_recursive(value.log, { ...value.args }) : value ?? "";
     });
+  }
   Object.assign(framework, {
     // super() of dojo classes: runs the next method with the same name up the prototype chain
     inherited(args) {
@@ -121,8 +161,7 @@ function addFramework(framework, { dojo, node, document, errors, tooltips, unfak
     format_string_recursive: substitute,
     clienttranslate_string: (text) => text,
     isCurrentPlayerActive() {
-      const state = this.gamedatas.gamestate;
-      return (state.multiactive ?? [state.active_player]).map(Number).includes(playerId);
+      return getActivePlayers(this.gamedatas).includes(playerId);
     },
     getActivePlayerId() {
       return this.gamedatas.gamestate.active_player;
@@ -151,8 +190,38 @@ function addFramework(framework, { dojo, node, document, errors, tooltips, unfak
   }
 }
 
+/** The newest line is on top, as on BGA */
+function showLog(game, node, notifications) {
+  const players = Object.values(game.gamedatas.players);
+  let number = 0;
+  for (const { log, args } of notifications) {
+    if (!log) continue;
+    const marked = { ...args }; // formatting changes it
+    for (const key of ["player_name", "player_name2"]) {
+      const player = players.find(({ name }) => name == marked[key]);
+      if (player) marked[key] = `<span class="playername" style="${getNameStyle(player.color)}">${player.name}</span>`;
+    }
+    const text = game.format_string_recursive(log, marked);
+    node("logs").insertAdjacentHTML(
+      "afterbegin",
+      `<div class="log log_replayable" id="log_${++number}"><div class="roundedbox">${text}</div></div>`
+    );
+  }
+}
+
+function recordClickHandlers(window) {
+  const clickHandlers = [];
+  const { addEventListener } = window.EventTarget.prototype;
+  window.EventTarget.prototype.addEventListener = function (type, handler, ...options) {
+    const name = handler?.name || String(handler).replace(/\s+/g, " ").slice(0, 100);
+    if (type == "click" && this.nodeType == 1) clickHandlers.push({ element: this, name });
+    return addEventListener.call(this, type, handler, ...options);
+  };
+  return clickHandlers;
+}
+
 /** @returns the page after setup and entering the current state, with everything that went wrong in errors */
-function loadPage({ gamedatas, player_id: playerId, prefs = {} }) {
+function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications = []) {
   const errors = [];
   const virtualConsole = new VirtualConsole(); // gets what is thrown in click handlers and timers
   virtualConsole.on("jsdomError", (error) => errors.push(error.detail?.stack ?? error.stack));
@@ -164,6 +233,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }) {
   });
   const { window } = dom;
   const { document } = window;
+  const clickHandlers = recordClickHandlers(window);
   const tooltips = {};
   const unfaked = new Set();
   const node = (id) => (typeof id == "string" ? document.getElementById(id) : id);
@@ -213,6 +283,9 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }) {
   Object.assign(game, {
     gamedatas,
     player_id: playerId,
+    game_name: "terraformingmars",
+    table_id: 1,
+    metasiteurl: "https://studio.boardgamearena.com",
     isSpectator: false,
     scoreCtrl,
     tooltips: {},
@@ -234,10 +307,11 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }) {
     game.setup(gamedatas);
     enterState(gamedatas.gamestate);
     if (gamedatas.gamestate.private_state) enterState(gamedatas.gamestate.private_state);
+    showLog(game, node, notifications);
   } catch (error) {
     errors.push(error.stack);
   }
-  return { dom, document, game, errors, tooltips, unfaked: [...unfaked] };
+  return { dom, document, game, errors, tooltips, clickHandlers, unfaked: [...unfaked] };
 }
 
 module.exports = { loadPage, root };

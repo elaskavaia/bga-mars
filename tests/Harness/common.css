@@ -1,0 +1,195 @@
+/* Minimal BGA layout rules for local harness snapshot. Values copied from computed styles on a
+   Studio table (Dec 2026); the game's own CSS loads after and overrides them. */
+
+:root {
+  --game-bga-text-shadow-color-black: #000;
+  --game-bga-text-shadow-color-white: #fff;
+}
+html.dark {
+  --game-bga-text-shadow-color-black: #d1d5db;
+  background: #202126;
+}
+html.dark body {
+  color: #e5e7eb;
+}
+
+body {
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 16px;
+}
+
+/* Page layout */
+#leftright_page_wrapper {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+#left-side-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+#right-side {
+  flex-shrink: 0;
+  width: 240px;
+}
+
+/* Action bar */
+#page-title {
+  background-color: #f4f4f4;
+  box-shadow: 0 3px 8px #0000004d;
+  font-size: 110%;
+  font-weight: 700;
+  line-height: 32px;
+  padding: 5px;
+  text-align: center;
+  /* BGA positions this bar; .game_top_bar (selection area, zoom buttons) is absolute at top:100% of it
+     and would otherwise escape to the bottom of the page here. */
+  position: relative;
+}
+#maintitlebar_content {
+  min-height: 42px;
+}
+#pagemaintitle_wrap {
+  /* BGA has a fixed height that its script adjusts, without it buttons on the second row are cut off */
+  min-height: 42px;
+}
+#generalactions {
+  display: inline;
+}
+#page-title .action-button {
+  display: inline-block;
+  line-height: normal;
+  margin: 8px 0 8px 10px;
+}
+
+/* Buttons */
+button {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+}
+.bgabutton {
+  border: none;
+  border-radius: 6px;
+  box-shadow: 0 1px #000;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  padding: 6px 12px;
+  text-overflow: ellipsis;
+  text-shadow: rgba(0, 0, 0, 0.4) 0 1px 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.bgabutton_blue {
+  background: linear-gradient(180deg, #0b72b5 0%, #244587 100%);
+}
+.bgabutton_red {
+  background: linear-gradient(180deg, #e42421, #86211f);
+}
+.bgabutton_gray {
+  background: linear-gradient(180deg, #f4f4f4 0%, #cacaca 100%);
+  color: #014090;
+  text-shadow: none;
+}
+
+/* Player panels */
+#player_boards {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.player_panel_content {
+  clear: both;
+  position: relative;
+}
+.player-board {
+  border-radius: 8px;
+  box-shadow: 0 3px 8px #0000004d;
+  padding: 5px 3px;
+  position: relative;
+}
+.player-name {
+  font-weight: 700;
+}
+.player_status {
+  color: #6abd45;
+  float: right;
+  margin: 3px;
+}
+/* icons stand in for the avatar, and for the hourglass that replaces it for active players */
+.emblemwrap {
+  border-radius: 6px;
+  float: left;
+  font-size: 24px;
+  height: 32px;
+  line-height: 32px;
+  margin: 3px 12px 3px 4px;
+  text-align: center;
+  width: 32px;
+}
+.emblemwrap .avatar {
+  background: #fff;
+  border-radius: 6px;
+  color: #888;
+  display: block;
+  line-height: 32px;
+}
+
+/* Game log */
+#logs_wrap {
+  margin-top: 8px;
+  border-top: 1px solid #ccc;
+  padding-top: 4px;
+}
+#logs .log {
+  font-size: 85%;
+  margin-top: 5px;
+  overflow: hidden;
+  word-wrap: break-word;
+}
+#logs .log .roundedbox {
+  padding: 5px;
+  background-color: #f4f4f4;
+}
+
+.playername {
+  color: #199c97;
+  font-weight: bold;
+}
+
+html.dark #page-title,
+html.dark #logs .log .roundedbox {
+  background-color: #40434d;
+}
+
+/* Disabled buttons */
+button.disabled,
+.action-button.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Collapsed until clicked, the color of the title is a guess */
+.expandabletitle a {
+  color: #fff;
+  text-decoration: none;
+}
+.expandablecontent {
+  display: none;
+}
+.icon20_expand,
+.icon20_collapse {
+  display: inline-block;
+}
+.icon20_expand::before {
+  content: "\25B6";
+}
+.icon20_collapse::before {
+  content: "\25BC";
+}
