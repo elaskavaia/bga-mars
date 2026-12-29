@@ -5107,7 +5107,7 @@ $this->token_types = [
   'deck' => 'Venus',
   'type' => 'v',
   'num' => 'v',
-  'name' => clienttranslate('Increase Venus'),
+  'name' => clienttranslate('Increase Venus Scale'),
 ],
  'op_gov' => [  //
   'deck' => 'Venus',
