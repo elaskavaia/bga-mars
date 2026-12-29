@@ -33,7 +33,7 @@ JSON in `tests/Harness/plays`, all fields are optional:
 - `moves` - number of random moves to make
 - `generation` - play random moves until this generation
 - `finish` - then set the global parameters to the maximum and play to the end, see `endgame.json`. A whole random
-  game takes half a minute, this takes 10 seconds
+  game takes about 7 seconds, this takes 2
 - `seat` - id of the player to render: 10, 12, 14 and so on, the first awaited one by default
 - `prefs` - user preferences by id, i.e. `{ "100": 2 }` for the cardboard theme
 
