@@ -147,7 +147,7 @@ describe("Client page", function () {
       it("is the same after all updates as after a reload", () => expectSameAfterUpdates(name, page, PARAMETERS));
 
       it("has nothing of Venus", () => {
-        expect(page.document.querySelectorAll("#tracker_v, #card_stanproj_9, .venus_icon, #venus_board, .tracker_tagVenus, #milestone_6, #award_6")).to.have.length(0);
+        expect(page.document.querySelectorAll("#tracker_v, #card_stanproj_9, .venus_icon, #venus_board, .tracker_tagVenus, #milestone_6, #award_6, #hex_0_4")).to.have.length(0);
       });
     });
   }
@@ -183,6 +183,12 @@ describe("Client page", function () {
       expect(page.document.querySelector("#venus_board #award_6").textContent).to.equal("Venuphile");
       expect(page.tooltips.milestone_6).to.contain("7 floater");
       expect(page.tooltips.award_6).to.contain("Venus tags");
+    });
+
+    it("has the city areas with their names", () => {
+      const areas = Array.from(page.document.querySelectorAll("#venus_board .hex")) as HTMLElement[];
+      expect(areas.map((area) => area.dataset.name)).to.deep.equal(["Luna Metropolis", "Dawn City", "Stratopolis", "Maxwell Base"]);
+      expect(page.tooltips.hex_0_4).to.contain("Reserved For").and.not.contain("Coordinates");
     });
 
     it("shows the projects of both expansions in the panel, with cost", () => {

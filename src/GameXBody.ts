@@ -63,9 +63,9 @@ class GameXBody extends GameTokens {
       this.setupLocalSettings();
 
       const mapnum = this.getMapNumber();
+      if (this.isVenusExpansionEnabled()) VenusExpansion.setup(this);
       this.setupHexes(mapnum);
       this.setupMilestonesAndAwards(mapnum);
-      if (this.isVenusExpansionEnabled()) VenusExpansion.setup(this);
 
       super.setup(gamedatas);
       if (this.isVenusExpansionEnabled()) VenusExpansion.setupColonyProjectOnTile(this);
@@ -1448,7 +1448,7 @@ class GameXBody extends GameTokens {
     }
 
     if (key.startsWith("hex")) {
-      txt += this.generateTooltipSection(_("Coordinates"), `${displayInfo.x},${displayInfo.y}`);
+      if (displayInfo.x !== undefined) txt += this.generateTooltipSection(_("Coordinates"), `${displayInfo.x},${displayInfo.y}`);
       if (displayInfo.ocean == 1) txt += this.generateTooltipSection(_("Reserved For"), _("Ocean"));
       else if (displayInfo.reserved == 1) txt += this.generateTooltipSection(_("Reserved For"), _(displayInfo.name));
       else if (displayInfo.vol == 1) txt += this.generateTooltipSection(_("Volcanic Area"), _(displayInfo.name));

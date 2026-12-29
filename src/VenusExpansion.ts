@@ -11,6 +11,9 @@ class VenusExpansion {
       </div>`
     );
     $("main_board").insertAdjacentHTML("beforeend", `<div id="venus_board"><div id="alt_tracker_v" class="tracker param"></div></div>`);
+    for (const area of ["hex_0_4", "hex_0_5", "hex_0_6", "hex_0_7"]) {
+      $("venus_board").insertAdjacentHTML("beforeend", `<div id="${area}" class="hex outer"></div>`);
+    }
     for (const type of ["milestone", "award"]) {
       const name = _(game.gamedatas.token_types[`${type}_6`].name);
       $("venus_board").insertAdjacentHTML(

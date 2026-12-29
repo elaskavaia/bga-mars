@@ -5158,6 +5158,39 @@ $this->token_types = [
   'cost' => 20,
   'text' => clienttranslate('Having the most Venus tags in play.'),
 ],
+// #city areas. No x and y: an award counts all tiles with y from 6 on
+ 'hex_0_4' => [  //
+  'deck' => 'Venus',
+  'location' => 'map_hexes',
+  'reserved' => 1,
+  'inspace' => 1,
+  'num' => 4,
+  'name' => clienttranslate('Luna Metropolis'),
+],
+ 'hex_0_5' => [  //
+  'deck' => 'Venus',
+  'location' => 'map_hexes',
+  'reserved' => 1,
+  'inspace' => 1,
+  'num' => 5,
+  'name' => clienttranslate('Dawn City'),
+],
+ 'hex_0_6' => [  //
+  'deck' => 'Venus',
+  'location' => 'map_hexes',
+  'reserved' => 1,
+  'inspace' => 1,
+  'num' => 6,
+  'name' => clienttranslate('Stratopolis'),
+],
+ 'hex_0_7' => [  //
+  'deck' => 'Venus',
+  'location' => 'map_hexes',
+  'reserved' => 1,
+  'inspace' => 1,
+  'num' => 7,
+  'name' => clienttranslate('Maxwell Base'),
+],
 // #parameter bonuses
  'param_v_8' => [  //
   'deck' => 'Venus',

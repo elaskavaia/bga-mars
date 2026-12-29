@@ -41,6 +41,20 @@ tagVenus|Count of Venus tags
 #set create=
 #set location=
 
+#city areas. No x and y: an award counts all tiles with y from 6 on
+#set id=hex_0_{num}
+#set location=map_hexes
+#set type=
+#set reserved=1
+#set inspace=1
+4|Luna Metropolis
+5|Dawn City
+6|Stratopolis
+7|Maxwell Base
+#set reserved=
+#set inspace=
+#set location=
+
 #parameter bonuses
 #set id=param_v_{num}
 #set type=

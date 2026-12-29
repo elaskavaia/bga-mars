@@ -4157,10 +4157,10 @@ var GameXBody = /** @class */ (function (_super) {
             this.setupResourceFiltering();
             this.setupLocalSettings();
             var mapnum = this.getMapNumber();
-            this.setupHexes(mapnum);
-            this.setupMilestonesAndAwards(mapnum);
             if (this.isVenusExpansionEnabled())
                 VenusExpansion.setup(this);
+            this.setupHexes(mapnum);
+            this.setupMilestonesAndAwards(mapnum);
             _super.prototype.setup.call(this, gamedatas);
             if (this.isVenusExpansionEnabled())
                 VenusExpansion.setupColonyProjectOnTile(this);
@@ -5302,7 +5302,8 @@ var GameXBody = /** @class */ (function (_super) {
                 return this.generateTooltipSection(_("Events"), _("Number of event cards played by the player. Unlike other tags, this is not a number of visible event tags, it a number of cards in event pile."));
         }
         if (key.startsWith("hex")) {
-            txt += this.generateTooltipSection(_("Coordinates"), "".concat(displayInfo.x, ",").concat(displayInfo.y));
+            if (displayInfo.x !== undefined)
+                txt += this.generateTooltipSection(_("Coordinates"), "".concat(displayInfo.x, ",").concat(displayInfo.y));
             if (displayInfo.ocean == 1)
                 txt += this.generateTooltipSection(_("Reserved For"), _("Ocean"));
             else if (displayInfo.reserved == 1)
@@ -7919,8 +7920,12 @@ var VenusExpansion = /** @class */ (function () {
         $("ebd-body").classList.add("exp-venus");
         $("tracker_w_param").insertAdjacentHTML("afterend", "<div id=\"tracker_v_param\" class=\"params_line\">\n        <div class=\"token_img venus_icon\"></div>\n        <div class=\"groupline\"><div id=\"tracker_v\" class=\"tracker param\"></div>%</div>\n      </div>");
         $("main_board").insertAdjacentHTML("beforeend", "<div id=\"venus_board\"><div id=\"alt_tracker_v\" class=\"tracker param\"></div></div>");
-        for (var _i = 0, _a = ["milestone", "award"]; _i < _a.length; _i++) {
-            var type = _a[_i];
+        for (var _i = 0, _a = ["hex_0_4", "hex_0_5", "hex_0_6", "hex_0_7"]; _i < _a.length; _i++) {
+            var area = _a[_i];
+            $("venus_board").insertAdjacentHTML("beforeend", "<div id=\"".concat(area, "\" class=\"hex outer\"></div>"));
+        }
+        for (var _b = 0, _c = ["milestone", "award"]; _b < _c.length; _b++) {
+            var type = _c[_b];
             var name_12 = _(game.gamedatas.token_types["".concat(type, "_6")].name);
             $("venus_board").insertAdjacentHTML("beforeend", "<div id=\"".concat(type, "_6\" class=\"").concat(type, " mileaw_venus\"><div id=\"").concat(type, "_label_6\" class=\"").concat(type, "_label\">").concat(name_12, "</div></div>"));
         }

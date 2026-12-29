@@ -26,7 +26,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
     still happen, the rulebook is not clear about it, the open source version does the same
 - [ ] The 39 simple cards
   - [ ] Material for the cards
-  - [ ] 4 city areas outside of Mars
+  - [x] 4 city areas outside of Mars, the cards that use them come later
   - [ ] Asteroid resource
 - [ ] New operations: 4 projects, 2 corporations
 - [ ] Shared code changes: 6 projects, 3 corporations
@@ -39,7 +39,8 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
     - [ ] Later, digital theme: no board picture, only the scale cut out of it and 4 city placeholders, as the main board
       has its oxygen scale and the areas of Phobos and Ganymede
   - [ ] Amazonis has its own Venus board, up to 33%
-  - [ ] City areas: check which name goes to which place, the art has no names
+  - [x] City areas: the art has no names. Luna and Dawn City are next to the Moon and Mercury in the picture, the order of
+    Stratopolis and Maxwell Base is from the open source version
   - [ ] Cards, requirements and tooltips. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
     more with an icon for `v`
 - [ ] Bugs of the existing game in [TODO_VENUS.md](TODO_VENUS.md), on `main`

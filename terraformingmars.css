@@ -12125,6 +12125,60 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   top: 32.891875%;
 }
 
+/* City areas, the name is under the printed skyline. Not a child element, the tooltip code counts them */
+#venus_board .hex {
+  position: absolute;
+}
+#venus_board .hex::before {
+  content: attr(data-name);
+  position: absolute;
+  top: 61%;
+  left: 50%;
+  width: 90%;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  translate: -50% 0;
+  font-size: calc(var(--hex-width) * 0.12);
+  font-weight: bold;
+  line-height: 1.05;
+  text-align: center;
+}
+#venus_board .hex .tile {
+  position: absolute;
+}
+
+#venus_board #hex_0_4 {
+  left: 9.07%;
+  top: 38%;
+}
+#venus_board #hex_0_4::before {
+  color: #fff;
+}
+
+#venus_board #hex_0_5 {
+  left: 33.93%;
+  top: 35.8%;
+}
+#venus_board #hex_0_5::before {
+  color: #fff;
+}
+
+#venus_board #hex_0_6 {
+  left: 58.53%;
+  top: 37.6%;
+}
+#venus_board #hex_0_6::before {
+  color: #222;
+}
+
+#venus_board #hex_0_7 {
+  left: 77.2%;
+  top: 41.7%;
+}
+#venus_board #hex_0_7::before {
+  color: #222;
+}
+
 /* One more milestone and award than on the map, pieces of cardboard at the sides of the Venus board */
 .mileaw_venus {
   position: relative;

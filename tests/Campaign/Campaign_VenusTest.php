@@ -182,6 +182,7 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
         $this->assertNull($this->game->tokens->getTokenInfo(self::AIR_SCRAPPING));
         $this->assertNull($this->game->tokens->getTokenInfo(self::HOVERLORD));
         $this->assertNull($this->game->tokens->getTokenInfo("tracker_tagVenus_" . self::FIRST));
+        $this->assertArrayNotHasKey("hex_0_4", $this->game->getPlanetMap());
     }
 
     /** Games on BGA that are older than the option have no value for it */
@@ -194,6 +195,36 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
 
         $this->assertArrayNotHasKey("tracker_v", $this->game->token_types);
         $this->assertSame([], $this->driver->getErrors());
+    }
+
+    public static function provideCityAreas(): array {
+        return [
+            "Luna Metropolis" => ["Luna Metropolis", "hex_0_4"],
+            "Dawn City" => ["Dawn City", "hex_0_5"],
+            "Stratopolis" => ["Stratopolis", "hex_0_6"],
+            "Maxwell Base" => ["Maxwell Base", "hex_0_7"],
+        ];
+    }
+
+    #[DataProvider("provideCityAreas")]
+    public function testCityOnItsReservedArea(string $name, string $area): void {
+        $this->start();
+        $city = $this->game->getOperationInstanceFromType("city('$name')", self::FIRST);
+        $this->assertSame([$area], $city->arg()["target"]);
+        $city->action_resolve(["target" => $area]);
+
+        $this->assertStringStartsWith("tile_2_", $this->game->tokens->getTokenOnLocation($area)["key"]);
+        $this->assertTrackers(self::FIRST, ["city" => 1, "cityonmars" => 0, "land" => 1]);
+        $this->assertSame(0, $this->game->getCountOfDesertTiles(self::FIRST), "not in the south of Mars");
+    }
+
+    public function testCityAreasAreOnlyForTheirCities(): void {
+        $this->start();
+        foreach (["city", "forest", "city('Phobos Space Haven')"] as $type) {
+            $targets = $this->game->getOperationInstanceFromType($type, self::FIRST)->arg()["target"];
+            $this->assertNotEmpty($targets);
+            $this->assertSame([], array_intersect(array_column(self::provideCityAreas(), 1), $targets), $type);
+        }
     }
 
     private function getHoverlordError(): int {
