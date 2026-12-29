@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+use PHPUnit\Framework\TestCase;
+
+/** Scripts real turns through the harness: real states, operations and notifications, see misc/docs/HARNESS.md */
+abstract class AbstractCampaignTestCase extends TestCase {
+    /** Colors in turn order, as in gameinfos.inc.php */
+    protected const FIRST = "ff0000";
+    protected const SECOND = "008000";
+
+    protected GameDriver $driver;
+    protected GameWrapper $game;
+
+    protected function setUp(): void {
+        $this->expectOutputRegex("//"); // the stubs echo the BGA log
+        $this->game = new GameWrapper();
+        $this->driver = new GameDriver($this->game);
+    }
+
+    protected function assertPostConditions(): void {
+        $this->assertSame([], $this->driver->getErrors(), "errors that the game caught and only logged");
+    }
+
+    /**
+     * Starts a game and answers the setup pick of every player, in turn order.
+     * @param array $picks by color: the corporation, then the cards to buy
+     * @param array $options as in GameWrapper::setupGame
+     */
+    protected function startWith(array $picks, array $options = []): void {
+        $this->driver->start(count($picks), $options);
+        foreach ($picks as $color => $cards) {
+            $this->game->tokens->moveTokens($cards, "draw_$color");
+        }
+        foreach ($picks as $color => $cards) {
+            $this->respond($color, "setuppick", $cards);
+        }
+    }
+
+    protected function respond(string $color, string $type, string|array|null $target = null): void {
+        $id = (int) $this->getOperation($color, $type)["id"];
+        $this->driver->resolve($this->getPlayerId($color), $id, $target === null ? [] : ["target" => $target]);
+    }
+
+    protected function skip(string $color, string $type): void {
+        $id = (int) $this->getOperation($color, $type)["id"];
+        $this->driver->act($this->getPlayerId($color), "skip", ["oparr" => [$id]]);
+    }
+
+    /** A move that the client does not offer, the game also logs it as an error */
+    protected function assertRefused(string $color, string $type, string $target): void {
+        $this->assertNotContains($target, $this->getTargets($color, $type));
+        try {
+            $this->respond($color, $type, $target);
+        } catch (BgaUserException) {
+            $this->game->_errors = [];
+            return;
+        }
+        $this->fail("$type $target is accepted");
+    }
+
+    /** What the client of this player is offered */
+    protected function getTargets(string $color, string $type): array {
+        return $this->getOperation($color, $type)["args"]["target"];
+    }
+
+    private function getOperation(string $color, string $type): array {
+        $operations = array_column($this->driver->getOfferedOperations($this->getPlayerId($color)), null, "type");
+        $this->assertArrayHasKey($type, $operations, "operation offered to $color");
+        return $operations[$type];
+    }
+
+    protected function getPlayerId(string $color): int {
+        return (int) $this->game->getPlayerIdByColor($color);
+    }
+
+    protected function assertAwaited(array $colors, string $message = ""): void {
+        $this->assertSame(array_map($this->getPlayerId(...), $colors), $this->driver->getAwaitedPlayerIds(), $message);
+    }
+
+    protected function assertLocation(string $location, string $token, string $message = ""): void {
+        $this->assertSame($location, $this->game->tokens->getTokenLocation($token), $message);
+    }
+
+    /** @param array $expected by tracker type, i.e. ["m" => 36, "pm" => 1] */
+    protected function assertTrackers(string $color, array $expected, string $message = ""): void {
+        $actual = [];
+        foreach (array_keys($expected) as $type) {
+            $actual[$type] = (int) $this->game->getTrackerValue($color, $type);
+        }
+        $this->assertSame($expected, $actual, $message);
+    }
+}

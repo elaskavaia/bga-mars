@@ -80,7 +80,7 @@ Hidden info (hands, decks, discard, prelude/setup picks) must not leak via state
   `init($map, $colonies)` sets up a 2-player game (colors `PCOLOR`, `BCOLOR`).
 - Per-operation tests live in `modules/tests/Operation_<type>Test.php`.
 - `tests/Harness` plays whole games in memory and renders the page without BGA (`npm run play`), see
-  [HARNESS.md](misc/docs/HARNESS.md).
+  [HARNESS.md](misc/docs/HARNESS.md). Tests that script several turns are in `tests/Campaign`.
 
 ## Changelog
 

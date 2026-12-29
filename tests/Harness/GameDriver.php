@@ -106,7 +106,7 @@ class GameDriver {
 
     private function getOperationArgs(int $playerId): array {
         $args = $this->getPlayerState($playerId)["args"];
-        return $args["_private"] ?? $args["player_operations"][$playerId];
+        return $args["_private"] ?? $args["player_operations"][$playerId] ?? [];
     }
 
     /** The state this player acts in: a private one during multiplayer states */

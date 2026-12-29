@@ -12,6 +12,9 @@ spl_autoload_register(function ($class_name) {
         case "RandomPlayer":
             require_once __DIR__ . "/../tests/Harness/$class_name.php";
             break;
+        case "AbstractCampaignTestCase":
+            require_once __DIR__ . "/../tests/Campaign/$class_name.php";
+            break;
         case "GameUT":
             include "tests/GameUT.php";
             break;

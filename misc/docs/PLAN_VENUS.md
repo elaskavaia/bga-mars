@@ -2,7 +2,7 @@
 
 Status: active on branch `venus` since 2026-12-29, with placeholder graphics. No code started.
 
-Next step: tests of the existing game on the harness (see Safety net, the harness itself is done, see
+Next step: regression tests of the code Venus will touch (see Safety net, the harness is done, see
 [HARNESS.md](HARNESS.md)), still request the graphics from FryxGames (list below).
 
 ## Ground rules
@@ -123,7 +123,7 @@ To do before any Venus change, so we can tell if the existing game breaks. No Ve
 committed: `main` can then fast-forward to that commit, and production fixes can use it. An existing bug found on
 the way gets its own commit.
 
-What we have: unit tests on in-memory tokens and machine, a few mocha tests, the harness. No full game test.
+What we have: unit tests on in-memory tokens and machine, a few mocha tests, the harness, scripted turns.
 Bugs found on the way are in [TODO_VENUS.md](TODO_VENUS.md).
 
 ### Harness
@@ -157,8 +157,8 @@ Client part:
 
 ### Tests for the existing game
 
-- Whole games played with random legal moves and a fixed seed: base, Prelude, Colonies, solo, 2 to 5 players.
-  Cannot use `zombieTurn` for this, it only skips
+- [x] A few scripted turns and the final scoring of the base game (`tests/Campaign`)
+- No whole games in the suite, they are too slow. Play them by hand with the harness after a big change
 - End of generation: production, end of game check, colony production, first player change, research
 - Parameter increase: TR, bonuses, triggers, at max
 - Card requirements, including the temperature adjustment and wild tags
