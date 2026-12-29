@@ -71,21 +71,19 @@ final class Campaign_EndOfGenerationTest extends AbstractCampaignTestCase {
     }
 
     public function testNoColonyProductionAfterLastGeneration(): void {
-        $this->setTrackers(["o" => 14, "t" => 8, "w" => 9]);
+        $this->setTrackers(self::TERRAFORMED);
         $this->passAll([self::FIRST, self::SECOND, self::THIRD]);
+        $this->respond(self::THIRD, "confirm"); // only in Studio, after the scoring
 
+        $this->assertTrue($this->driver->isOver());
         $this->assertSame(1, $this->getLevel(self::LUNA));
         $this->assertLocation("tableau_" . self::FIRST, "starting_player");
         $this->assertTracker(1, "gen");
     }
 
-    public static function provideOneStepShort(): array {
-        return ["oxygen" => [["o" => 13]], "temperature" => [["t" => 6]], "oceans" => [["w" => 8]]];
-    }
-
     #[DataProvider("provideOneStepShort")]
     public function testGameContinuesUntilAllParametersAreAtMaximum(array $parameter): void {
-        $this->setTrackers($parameter + ["o" => 14, "t" => 8, "w" => 9]);
+        $this->setTrackers($parameter + self::TERRAFORMED);
         $this->passAll([self::FIRST, self::SECOND, self::THIRD]);
 
         $this->assertTracker(2, "gen");

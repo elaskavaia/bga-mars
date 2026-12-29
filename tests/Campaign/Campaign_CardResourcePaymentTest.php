@@ -43,6 +43,14 @@ final class Campaign_CardResourcePaymentTest extends AbstractCampaignTestCase {
         $this->assertSame(1, $this->game->tokens->countTokensInLocation(self::PSYCHROPHILES));
     }
 
+    public function testMoreMicrobesThanOnTheCardAreRefused(): void {
+        $this->addMicrobes(self::FIRST, self::PSYCHROPHILES, 1);
+        $this->setTrackers(["m_" . self::FIRST => 10]);
+        $this->respond(self::FIRST, "card", self::GREENHOUSES);
+
+        $this->assertRefusedWith(self::FIRST, "nm", ["target" => "payment", "payment" => ["resMicrobe" => 3]]);
+    }
+
     public function testMicrobesMakePlantCardAffordable(): void {
         $this->setTrackers(["m_" . self::FIRST => 2]);
         $this->addMicrobes(self::FIRST, self::PSYCHROPHILES, 1);

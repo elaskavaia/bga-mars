@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** Which cards are in the game for every option. */
+/** Which cards are in the game for the options that change them. */
 final class Campaign_DecksTest extends AbstractCampaignTestCase {
     private const BASIC = ["main Basic" => 137, "corp Basic" => 10];
     private const CORPORATE = ["main Corporate" => 71, "corp Corporate" => 2];
@@ -13,8 +13,11 @@ final class Campaign_DecksTest extends AbstractCampaignTestCase {
 
     public static function provideOptions(): array {
         $corporateEra = self::BASIC + self::CORPORATE;
+        $expansions = self::PRELUDE + self::COLONIES + ["corp Prelude" => 5, "corp Colonies" => 5];
         return [
             "standard game" => [2, ["corporate_era" => 0], self::BASIC],
+            "standard game with expansions" => [2, ["corporate_era" => 0, "prelude" => 1, "colonies" => 1], self::BASIC + $expansions],
+            "all expansions" => [2, ["prelude" => 1, "colonies" => 1], $corporateEra + $expansions],
             "corporate era" => [2, [], $corporateEra],
             "solo is always corporate era" => [1, ["corporate_era" => 0], $corporateEra],
             "prelude" => [2, ["prelude" => 1], $corporateEra + self::PRELUDE + ["corp Prelude" => 5]],

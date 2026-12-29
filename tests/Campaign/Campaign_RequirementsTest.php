@@ -83,6 +83,21 @@ final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
         $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::WORMS));
     }
 
+    public function testSpecialDesignEndsWithTheGeneration(): void {
+        $this->start(self::ECOLINE, [self::SPECIAL_DESIGN, self::WORMS]);
+        $this->setTrackers(["o" => 2]);
+        $this->respond(self::FIRST, "card", self::SPECIAL_DESIGN);
+        $this->assertSame(MA_OK, $this->game->precondition(self::FIRST, self::WORMS));
+
+        $this->respond(self::FIRST, "skipsec");
+        $this->respond(self::SECOND, "pass");
+        $this->respond(self::FIRST, "pass");
+        $this->skip(self::FIRST, "buycard");
+        $this->skip(self::SECOND, "buycard");
+        $this->assertTracker(2, "gen");
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::WORMS));
+    }
+
     private function start(string $corporation, array $cards = [self::DUST_SEALS]): void {
         $this->startWith([self::FIRST => [$corporation, ...$cards], self::SECOND => ["card_corp_8", "card_main_84"]]);
     }

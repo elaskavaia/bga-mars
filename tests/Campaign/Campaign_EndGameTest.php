@@ -26,7 +26,7 @@ final class Campaign_EndGameTest extends AbstractCampaignTestCase {
         ]);
         $this->respond(self::SECOND, "confnocards");
 
-        $this->setTrackers(["o" => 14, "t" => 8, "w" => 9]);
+        $this->setTrackers(self::TERRAFORMED);
         $this->setTrackers(["tr_" . self::FIRST => 35, "pm_" . self::FIRST => 2, "pm_" . self::SECOND => 1, "p_" . self::SECOND => 5]);
         $this->placeTile(self::FIRST, "tile_2", self::CITY_HEX);
         $this->placeTile(self::FIRST, "tile_1", "hex_5_3");
@@ -39,8 +39,16 @@ final class Campaign_EndGameTest extends AbstractCampaignTestCase {
         $this->placeLastGreenery();
         $this->finish();
 
-        $this->assertSame(1, (int) $this->game->tokens->getTokenState("tracker_gen"), "no next generation");
-        $this->assertTrackers(self::SECOND, ["p" => 1, "tr" => 20], "a plant from the hex, no rating at maximum oxygen");
+        $this->assertTracker(1, "gen", "no next generation");
+        $this->assertTrackers(self::SECOND, ["p" => 1, "tr" => 20], "a plant from the hex, no rating");
+    }
+
+    public function testLastGreeneriesAreInTurnOrder(): void {
+        $this->setTrackers(["p_" . self::FIRST => 8]);
+        $this->playLastGeneration();
+        $this->assertAwaited([self::FIRST], "the starting player");
+        $this->respond(self::FIRST, "nolastforest");
+        $this->assertAwaited([self::SECOND]);
     }
 
     public function testFinalScoring(): void {

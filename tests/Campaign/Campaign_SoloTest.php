@@ -7,18 +7,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** The end of a solo game: the last generation decides, not the parameters. */
 final class Campaign_SoloTest extends AbstractCampaignTestCase {
     private const LAST_GENERATION = 14;
-    private const TERRAFORMED = ["o" => 14, "t" => 8, "w" => 9];
     private const LOST = -1;
+    /** Not next to the neutral tiles, no bonus */
+    private const GREENERY_HEX = "hex_4_3";
 
     public function testTerraformedInTimeWins(): void {
         $this->startSolo();
         $this->playGeneration(self::LAST_GENERATION, self::TERRAFORMED);
 
         $this->assertScoreAfterEnd(14);
-    }
-
-    public static function provideOneStepShort(): array {
-        return ["oxygen" => [["o" => 13]], "temperature" => [["t" => 6]], "oceans" => [["w" => 8]]];
     }
 
     #[DataProvider("provideOneStepShort")]
@@ -29,12 +26,22 @@ final class Campaign_SoloTest extends AbstractCampaignTestCase {
         $this->assertScoreAfterEnd(self::LOST);
     }
 
+    public function testLastGreeneryDoesNotRaiseOxygen(): void {
+        $this->startSolo();
+        $this->playGeneration(self::LAST_GENERATION, ["o" => 13, "p_" . self::FIRST => 8] + self::TERRAFORMED);
+        $this->respond(self::FIRST, "convp");
+        $this->respond(self::FIRST, "forest", self::GREENERY_HEX);
+
+        $this->assertTracker(13, "o");
+        $this->assertScoreAfterEnd(self::LOST);
+    }
+
     public function testGameGoesOnUntilLastGenerationEvenWhenTerraformed(): void {
         $this->startSolo();
         $this->playGeneration(self::LAST_GENERATION - 1, self::TERRAFORMED);
 
         $this->assertTracker(self::LAST_GENERATION, "gen");
-        $this->assertAwaited([self::FIRST], "research");
+        $this->assertCount(4, $this->getTargets(self::FIRST, "buycard"), "research");
     }
 
     public function testRating63Wins(): void {

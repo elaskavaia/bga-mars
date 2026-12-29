@@ -115,6 +115,25 @@ final class Campaign_ParametersTest extends AbstractCampaignTestCase {
         $this->assertTrackers(self::FIRST, ["tr" => 22, "m" => 100 - 14 - 3]);
     }
 
+    public function testUnitedNationsWorksOncePerGeneration(): void {
+        $this->respond(self::FIRST, "stan", self::ASTEROID);
+        $this->respond(self::FIRST, "activate", self::UNITED_NATIONS);
+        $this->respond(self::FIRST, "confturn");
+        $this->respond(self::SECOND, "pass");
+        $this->respond(self::FIRST, "stan", self::ASTEROID);
+        $this->assertNotContains(self::UNITED_NATIONS, $this->getTargets(self::FIRST, "activate"), "already used");
+        $this->respond(self::FIRST, "skipsec");
+        $this->respond(self::FIRST, "pass");
+        $this->skip(self::FIRST, "buycard");
+        $this->skip(self::SECOND, "buycard");
+
+        $this->respond(self::SECOND, "stan", self::ASTEROID);
+        $this->respond(self::SECOND, "skipsec");
+        $this->assertNotContains(self::UNITED_NATIONS, $this->getTargets(self::FIRST, "activate"), "rating of the other player");
+        $this->respond(self::FIRST, "stan", self::ASTEROID);
+        $this->assertContains(self::UNITED_NATIONS, $this->getTargets(self::FIRST, "activate"));
+    }
+
     private function playBigAsteroid(): void {
         $this->respond(self::FIRST, "card", self::BIG_ASTEROID);
         $this->respond(self::FIRST, "2t");

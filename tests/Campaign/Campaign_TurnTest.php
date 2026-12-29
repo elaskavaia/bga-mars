@@ -55,8 +55,8 @@ final class Campaign_TurnTest extends AbstractCampaignTestCase {
         $this->respond(self::FIRST, "stan", self::AQUIFER);
         $this->respond(self::FIRST, "w", self::OCEAN_HEX);
 
-        $this->assertCount(1, $this->game->tokens->getTokensOfTypeInLocation("tile_3", self::OCEAN_HEX));
-        $this->assertSame(1, (int) $this->game->tokens->getTokenState("tracker_w"));
+        $this->assertCount(1, $this->game->tokens->getTokensOfTypeInLocation("tile_3_", self::OCEAN_HEX));
+        $this->assertTracker(1, "w");
         $this->assertTrackers(self::FIRST, ["m" => 36 - 18, "tr" => 21, "s" => 2]);
     }
 
@@ -76,13 +76,15 @@ final class Campaign_TurnTest extends AbstractCampaignTestCase {
     }
 
     public function testGenerationEndsWithProductionAndResearch(): void {
-        $this->game->tokens->setTokenState("tracker_e_" . self::FIRST, 3);
+        $color = self::FIRST;
+        $this->setTrackers(["e_$color" => 3, "pe_$color" => 2, "ps_$color" => 1, "ph_$color" => 1]);
         $this->respond(self::FIRST, "pass");
-        $this->assertSame(1, (int) $this->game->tokens->getTokenState("tracker_gen"), "the other player still plays");
+        $this->assertTracker(1, "gen", "the other player still plays");
         $this->respond(self::SECOND, "pass");
 
-        $this->assertSame(2, (int) $this->game->tokens->getTokenState("tracker_gen"));
-        $this->assertTrackers(self::FIRST, ["m" => 36 + 20 + 1, "u" => 1, "e" => 0, "h" => 3], "energy turns into heat");
+        $this->assertTracker(2, "gen");
+        $this->assertTrackers(self::FIRST, ["m" => 36 + 20 + 1, "u" => 1, "s" => 1]);
+        $this->assertTrackers(self::FIRST, ["e" => 2, "h" => 3 + 1], "only the old energy turns into heat");
         $this->assertTrackers(self::SECOND, ["m" => 36 + 20, "p" => 3 + 2]);
         $this->assertLocation("tableau_" . self::SECOND, "starting_player");
 

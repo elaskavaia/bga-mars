@@ -10,6 +10,8 @@ abstract class AbstractCampaignTestCase extends TestCase {
     protected const FIRST = "ff0000";
     protected const SECOND = "008000";
     protected const THIRD = "0000ff";
+    /** Trackers when all parameters are at maximum */
+    protected const TERRAFORMED = ["o" => 14, "t" => 8, "w" => 9];
 
     protected GameDriver $driver;
     protected GameWrapper $game;
@@ -18,6 +20,10 @@ abstract class AbstractCampaignTestCase extends TestCase {
         $this->expectOutputRegex("//"); // the stubs echo the BGA log
         $this->game = new GameWrapper();
         $this->driver = new GameDriver($this->game);
+    }
+
+    public static function provideOneStepShort(): array {
+        return ["oxygen" => [["o" => 13]], "temperature" => [["t" => 6]], "oceans" => [["w" => 8]]];
     }
 
     protected function assertPostConditions(): void {
@@ -57,13 +63,19 @@ abstract class AbstractCampaignTestCase extends TestCase {
     /** A move that the client does not offer, the game also logs it as an error */
     protected function assertRefused(string $color, string $type, string $target): void {
         $this->assertNotContains($target, $this->getTargets($color, $type));
+        $this->assertRefusedWith($color, $type, ["target" => $target]);
+    }
+
+    /** @param array $args as in respondWith */
+    protected function assertRefusedWith(string $color, string $type, array $args): void {
+        $errors = $this->game->_errors;
         try {
-            $this->respond($color, $type, $target);
+            $this->respondWith($color, $type, $args);
         } catch (BgaUserException) {
-            $this->game->_errors = [];
+            $this->game->_errors = $errors;
             return;
         }
-        $this->fail("$type $target is accepted");
+        $this->fail("$type is accepted with " . json_encode($args));
     }
 
     /** What the client of this player is offered */
@@ -80,8 +92,14 @@ abstract class AbstractCampaignTestCase extends TestCase {
     /** @param array $states by tracker name without the prefix, colors included, i.e. ["o" => 14, "tr_ff0000" => 35] */
     protected function setTrackers(array $states): void {
         foreach ($states as $name => $state) {
+            $this->assertTokenExists("tracker_$name");
             $this->game->tokens->setTokenState("tracker_$name", $state);
         }
+    }
+
+    /** The token store silently ignores a mistyped name */
+    private function assertTokenExists(string $token): void {
+        $this->assertNotNull($this->game->tokens->getTokenInfo($token), "$token is not in this game");
     }
 
     protected function placeTile(string $color, string $type, string $hex): void {
@@ -91,6 +109,7 @@ abstract class AbstractCampaignTestCase extends TestCase {
 
     /** For cards that are not what the test is about: in play, without their immediate effects */
     protected function putInPlay(string $color, string $card): void {
+        $this->assertArrayHasKey($card, $this->game->token_types);
         $this->game->tokens->moveToken($card, "tableau_$color", MA_CARD_STATE_TAGUP);
     }
 
@@ -107,6 +126,7 @@ abstract class AbstractCampaignTestCase extends TestCase {
     }
 
     protected function assertTracker(int $expected, string $type, string $message = ""): void {
+        $this->assertTokenExists("tracker_$type");
         $this->assertSame($expected, (int) $this->game->tokens->getTokenState("tracker_$type"), $message);
     }
 
