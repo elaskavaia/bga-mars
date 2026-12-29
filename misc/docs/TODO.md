@@ -37,6 +37,9 @@ Build passes with 21 warnings; the red-flagged one may become blocking like the 
   GameBasics.ts). It goes over the whole title on every notification, even when the title did not change, and
   replaces player colors with the color blind ones (#113583). Not a speed problem: about 4 microseconds in Chrome,
   but 100 ms in jsdom, so the harness runs it only once after a replay.
+* [ ] Think about: the reason in the prompt goes after it, "You must choose [World Government Terraforming]". In bga-euro it
+  goes first, "[World Government Terraforming] You must choose". One line in `onUpdateActionButtons_playerTurnChoice`
+  (`setMainTitle` with append), but it changes the prompts of the whole game
 
 ## Client - Digital layout
 

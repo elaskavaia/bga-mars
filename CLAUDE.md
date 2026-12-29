@@ -68,6 +68,12 @@ Read [README.md](README.md) (project structure, architecture overview) and [DESI
 - States are few and generic: `STATE_GAME_DISPATCH`, `STATE_PLAYER_TURN_CHOICE`,
   `STATE_MULTIPLAYER_DISPATCH`/`CHOICE`, `STATE_PLAYER_CONFIRM`; the machine stack drives everything.
 
+### Stored values and options
+
+- Do not use `$this->bga->globals`: it stores in another table (`bga_globals`) and there is no reason to have two.
+  Stored values stay on `getGameStateValue` / `setGameStateValue`.
+- Read table options in new code with `$this->bga->tableOptions->get()`.
+
 ### Private info
 
 Hidden info (hands, decks, discard, prelude/setup picks) must not leak via state args or
