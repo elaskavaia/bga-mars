@@ -4162,6 +4162,8 @@ var GameXBody = /** @class */ (function (_super) {
             if (this.isVenusExpansionEnabled())
                 VenusExpansion.setup();
             _super.prototype.setup.call(this, gamedatas);
+            if (this.isVenusExpansionEnabled())
+                VenusExpansion.setupColonyProjectOnTile(this);
             this.removeTooltip("map_hexes");
             if (mapnum == 4) {
                 $("hand_area").appendChild($("standard_projects_area"));
@@ -5979,6 +5981,8 @@ var GameXBody = /** @class */ (function (_super) {
             }
             //update TT too
             this.updateTooltip(node.id);
+            if (cardId == "card_stanproj_8")
+                VenusExpansion.updateColonyProjectOnTile(this);
             this.handman.updateSortOrderOnCard(node);
         }
     };
@@ -7911,6 +7915,22 @@ var VenusExpansion = /** @class */ (function () {
     VenusExpansion.setup = function () {
         $("ebd-body").classList.add("exp-venus");
         $("tracker_w_param").insertAdjacentHTML("afterend", "<div id=\"tracker_v_param\" class=\"params_line\">\n        <div class=\"token_img venus_icon\"></div>\n        <div class=\"groupline\"><div id=\"tracker_v\" class=\"tracker param\"></div>%</div>\n      </div>");
+    };
+    /** The project is in the panel, but the colonies tile has it printed too, so a click there does the same */
+    VenusExpansion.setupColonyProjectOnTile = function (game) {
+        var project = $("card_stanproj_8");
+        if (!project)
+            return;
+        var onTile = game.createDivNode("colo_fleet_project", "card_stanproj_8", "colo_fleet");
+        $("colo_fleet").prepend(onTile); // the line is at the top
+        onTile.addEventListener("click", function (event) {
+            event.stopPropagation(); // the tile has its own handler
+            project.click();
+        });
+        this.updateColonyProjectOnTile(game);
+    };
+    VenusExpansion.updateColonyProjectOnTile = function (game) {
+        game.updateTooltip("card_stanproj_8", "colo_fleet_project"); // does nothing when it is not on the page
     };
     VenusExpansion.getParameterTooltip = function () {
         return _("This global parameter starts with 0% and ends with 30%, each step is 2%. It gives terraform rating like the others, but it does not have to be at maximum to end the game.");

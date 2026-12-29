@@ -32,6 +32,7 @@ describe("Client page", function () {
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
       play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4 }),
+      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 24, seed: 2 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -167,6 +168,21 @@ describe("Client page", function () {
     it("shows the projects of both expansions in the panel, with cost", () => {
       expect(page.document.querySelector("#display_main #card_stanproj_9").dataset.cost).to.equal("15");
       expect(page.document.querySelector("#display_main #card_stanproj_8").dataset.cost).to.equal("17");
+    });
+
+    it("builds a colony from the colonies tile as from the panel", () => {
+      const clicked: string[] = [];
+      for (const id of ["card_stanproj_8", "colo_fleet"]) page.document.getElementById(id).addEventListener("click", () => clicked.push(id));
+      page.document.querySelector("#colo_fleet #colo_fleet_project").click();
+      expect(clicked).to.deep.equal(["card_stanproj_8"]);
+      expect(page.tooltips.colo_fleet_project).to.equal(page.tooltips.card_stanproj_8);
+      expect(page.errors).to.deep.equal([]);
+    });
+
+    it("explains on the colonies tile too why a colony cannot be built", () => {
+      const { tooltips } = loadPage(games.venusTurn("gamedatas"));
+      expect(tooltips.card_stanproj_8).to.contain("Insufficient Funds", "it can be paid in this game, it needs another seed");
+      expect(tooltips.colo_fleet_project).to.equal(tooltips.card_stanproj_8);
     });
 
     it("shows the cost of every project in the cardboard theme, its picture has none", () => {

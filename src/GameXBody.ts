@@ -68,6 +68,7 @@ class GameXBody extends GameTokens {
       if (this.isVenusExpansionEnabled()) VenusExpansion.setup();
 
       super.setup(gamedatas);
+      if (this.isVenusExpansionEnabled()) VenusExpansion.setupColonyProjectOnTile(this);
       this.removeTooltip("map_hexes");
 
       if (mapnum == 4) {
@@ -2240,6 +2241,7 @@ awarded.`);
 
       //update TT too
       this.updateTooltip(node.id);
+      if (cardId == "card_stanproj_8") VenusExpansion.updateColonyProjectOnTile(this);
       this.handman.updateSortOrderOnCard(node);
     }
   }
