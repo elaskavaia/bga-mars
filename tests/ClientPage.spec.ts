@@ -31,7 +31,7 @@ describe("Client page", function () {
     const results = await Promise.allSettled([
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
-      play("venus", { players: 2, options: { venus: 1 }, generation: 4 }),
+      play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -164,8 +164,24 @@ describe("Client page", function () {
       expect(shown).to.equal(String(games.venus("gamedatas").gamedatas.tokens.tracker_v.state));
     });
 
-    it("shows the standard project with its cost", () => {
+    it("shows the projects of both expansions in the panel, with cost", () => {
       expect(page.document.querySelector("#display_main #card_stanproj_9").dataset.cost).to.equal("15");
+      expect(page.document.querySelector("#display_main #card_stanproj_8").dataset.cost).to.equal("17");
+    });
+
+    it("shows the cost of every project in the cardboard theme, its picture has none", () => {
+      const cardboard = loadPage({ ...games.venus("gamedatas"), prefs: CARDBOARD_THEME });
+      const costs = [...cardboard.document.querySelectorAll("#display_main .stanproj")].map(({ id, dataset }: any) => [id, dataset.cost]);
+      expect(Object.fromEntries(costs)).to.deep.equal({
+        card_stanproj_1: "X",
+        card_stanproj_2: "11",
+        card_stanproj_3: "14",
+        card_stanproj_4: "18",
+        card_stanproj_5: "23",
+        card_stanproj_6: "25",
+        card_stanproj_8: "17",
+        card_stanproj_9: "15"
+      });
     });
 
     it("is the same after all updates as after a reload", () => expectSameAfterUpdates("venus", page, ["tracker_v"]));

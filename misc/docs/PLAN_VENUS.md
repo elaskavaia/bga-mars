@@ -28,8 +28,14 @@ Status: active on branch `venus` since 2026-12-29, with placeholder graphics.
 - [ ] New operations: 4 projects, 2 corporations
 - [ ] Shared code changes: 6 projects, 3 corporations
 - [ ] Client
-  - [ ] Venus board and scale
-  - [ ] City areas
+  - [x] Standard projects panel from the printed card, with rows for a colony and Buffer Gas
+    - [ ] The colonies tile still has "17: build colony" printed, but in Venus games the project is only in the panel
+  - [ ] Venus board under the main board (mockup in `staging/scratch/venus-board`)
+    - [ ] The hexes are as big as on the map: board width is `var(--hex-width) / 0.1478`, so it also follows the map zoom
+    - [ ] Cardboard theme: the whole printed board, `venus_board_0-30.png`, with a cube on the scale
+    - [ ] Digital theme: no board picture, only the scale cut out of it and 4 city placeholders, as the main board
+      has its oxygen scale and the areas of Phobos and Ganymede
+  - [ ] City areas: check which name goes to which place, the art has no names
   - [ ] Cards, requirements and tooltips. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
     more with an icon for `v`
 - [ ] Bugs of the existing game in [TODO_VENUS.md](TODO_VENUS.md), on `main`

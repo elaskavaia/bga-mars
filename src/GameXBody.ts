@@ -2278,6 +2278,8 @@ awarded.`);
       result.nop = true;
     } else if (tokenInfo.key == "starting_player") {
       result.location = tokenInfo.location.replace("tableau_", "fpholder_");
+    } else if (tokenInfo.key == "card_stanproj_8" && this.isVenusExpansionEnabled()) {
+      result.location = "display_main"; // the panel of Venus has a place for it
     } else if (tokenInfo.key.startsWith("resource_")) {
     } else if (tokenInfo.key.startsWith("card_corp") && tokenInfo.location.startsWith("tableau")) {
       //result.location = tokenInfo.location + "_corp_effect";

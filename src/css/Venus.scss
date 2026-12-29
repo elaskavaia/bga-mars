@@ -1,4 +1,6 @@
-/* Venus Next expansion, placeholders until there is art */
+/* Venus Next expansion */
+
+/* placeholder until there is art */
 
 .token_img.venus_icon,
 .token_img.tracker_v {
@@ -7,23 +9,147 @@
     center / contain no-repeat;
 }
 
-/* above the panel with the other standard projects, there is no free place on it */
-#display_main #card_stanproj_9 {
-  top: -28%;
-  background: linear-gradient(to right, #6b3410, #c9803a);
-  color: white;
+/* The projects panel is from the printed card that has Venus and Colonies projects too. The rows for a colony and
+   Buffer Gas are shown only in games that have them. All numbers are pixels of the picture */
+$panel-width: 511;
+$panel-height: 952;
 
-  &::before,
-  &::after {
-    top: 30%;
-  }
-
-  &::after {
-    content: attr(data-name) !important; // the cardboard theme has the names on the picture
-  }
+@function panel-size($pixels) {
+  @return calc(var(--stan-width) * #{$pixels} / #{$panel-width});
 }
 
-/* on Amazonis there is nothing above it */
-.map_4 #display_main #card_stanproj_9 {
-  top: 97%;
+@mixin panel-slice($from, $to) {
+  flex-shrink: 0;
+  width: 100%;
+  height: panel-size($to - $from);
+  background: url(img/venus/stanproj.webp) 0 calc(100% * #{$from} / #{$panel-height - $to + $from}) / 100% auto no-repeat;
+}
+
+.exp-venus {
+  #standard_projects_area {
+    background: none;
+  }
+
+  #main_area #main_board #standard_projects_area {
+    top: auto;
+    bottom: 1%;
+  }
+
+  // under the title that is printed on the board
+  .mfull &.map_2 #main_area #main_board #standard_projects_area {
+    bottom: 2.7%;
+    left: 6.1%;
+  }
+
+  .mfull &.map_1 #main_area #main_board #standard_projects_area {
+    bottom: 1.6%;
+  }
+
+  .mfull &.map_3 #main_area #main_board #standard_projects_area {
+    bottom: 0;
+  }
+
+  #standard_projects_title_zone {
+    display: none;
+  }
+
+  #standard_projects_area .active_slot.card {
+    // the panel would cut them outside
+    box-shadow: inset 0 0 0 3px #ff9800 !important;
+    outline-offset: -3px;
+  }
+
+  #display_main {
+    display: flex !important;
+    flex-direction: column;
+    height: auto;
+    margin-top: 0 !important;
+    border: 2px solid #333;
+    border-radius: panel-size(50);
+    overflow: hidden;
+
+    &::before {
+      content: "";
+      @include panel-slice(0, 730);
+    }
+
+    .card {
+      height: panel-size(96);
+
+      &::before,
+      &::after {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        top: 0;
+        height: 100%;
+      }
+
+      // cost
+      &::before {
+        left: 6.5%;
+        width: 15%;
+      }
+
+      &::after {
+        content: attr(data-name) !important; // the cardboard theme has the names on the board
+        left: 61.5%;
+        right: auto;
+        width: 37%;
+        font-size: 90%;
+        line-height: 1;
+        overflow-wrap: anywhere;
+        text-align: center;
+      }
+    }
+
+    @each $num, $middle in (1: 43, 2: 151, 3: 254, 4: 359, 5: 463, 6: 570, 9: 679) {
+      #card_stanproj_#{$num} {
+        top: panel-size($middle - 48);
+      }
+    }
+
+    #card_stanproj_1::before {
+      left: 35%;
+    }
+
+    #card_stanproj_1::after {
+      width: 34%;
+    }
+
+    #card_stanproj_6::after {
+      left: 66.5%;
+      width: 32%;
+    }
+
+    #card_stanproj_7,
+    #card_stanproj_8 {
+      position: relative;
+      border-radius: 0;
+    }
+
+    #card_stanproj_8 {
+      order: 1;
+      @include panel-slice(730, 845);
+
+      &::before,
+      &::after {
+        top: panel-size(4);
+      }
+    }
+
+    #card_stanproj_7 {
+      order: 2;
+      @include panel-slice(845, 952);
+
+      &::before,
+      &::after {
+        top: panel-size(8);
+      }
+
+      &::after {
+        width: 34%;
+      }
+    }
+  }
 }

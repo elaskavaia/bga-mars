@@ -6019,6 +6019,9 @@ var GameXBody = /** @class */ (function (_super) {
         else if (tokenInfo.key == "starting_player") {
             result.location = tokenInfo.location.replace("tableau_", "fpholder_");
         }
+        else if (tokenInfo.key == "card_stanproj_8" && this.isVenusExpansionEnabled()) {
+            result.location = "display_main"; // the panel of Venus has a place for it
+        }
         else if (tokenInfo.key.startsWith("resource_")) {
         }
         else if (tokenInfo.key.startsWith("card_corp") && tokenInfo.location.startsWith("tableau")) {
@@ -7894,7 +7897,7 @@ var VLayout = /** @class */ (function () {
             //standard project formatting:
             //cost -> action title
             //except for sell patents
-            if (this.game.getMapNumber() == 4 || ["card_stanproj_7", "card_stanproj_9"].includes(tokenNode.id))
+            if (this.game.getMapNumber() == 4 || this.game.isVenusExpansionEnabled() || tokenNode.id == "card_stanproj_7")
                 tokenNode.dataset.cost = displayInfo.cost != 0 ? displayInfo.cost : "X";
         }
     };
