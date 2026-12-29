@@ -23,3 +23,6 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
   pages of all other players until it is played or they reload. `getPlaceRedirect` in
   GameXBody.ts returns `nop` for the hand of another player, so the card stays in `#reveal`. It should go to `limbo`.
   After the fix, remove the exception for `reveal` in ClientPage.spec.ts.
+* [ ] Requirement of Urban Decomposers (C48), 1 colony and 1 city, is shown as pieces of HTML with random icons.
+  `parsePrereqToHTML` calls itself for a nested requirement, then `parseActionsToHTML` replaces letters like `s` and
+  `p` with icons inside of the HTML it got back. A key `v` for Venus in `CustomRenders.parses` makes it worse.
