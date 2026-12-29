@@ -1,0 +1,18 @@
+# Venus branch notes
+
+Things found while working on the Venus branch. Nothing here is fixed yet.
+The Venus work itself is planned in [PLAN_VENUS.md](PLAN_VENUS.md).
+
+## Bugs in the existing game, found by the harness
+
+They are also on `main`, so each fix gets its own commit, without any Venus code.
+
+* [ ] Local Heat Trapping (190) with Helion: the card cost can be paid with heat, which can leave less than
+  the 5 heat the card needs. Soft block, undo gets out.
+  Seen with 5 heat: 1 paid for the card, 4 left.
+* [ ] Herbivores (147) can be played when no player has plant production, then `npp_Any` has no target.
+  Soft block, undo gets out. Other cards with `npp_Any` may have the same problem, not checked.
+* [ ] Server accepts operations of an ordered chain (`,`) out of order. Invention Contest (192):
+  `prediscard` was accepted before `keep`, which left `keep` with no cards.
+  The client offers only the first one, so it takes a hand-made request.
+* [ ] Typo in colo_material.csv, Luna Governor (C20): "Requires 3 Earch tags", should be "Earth"

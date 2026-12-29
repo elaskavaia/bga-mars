@@ -2,7 +2,8 @@
 
 Status: active on branch `venus` since 2026-12-29, with placeholder graphics. No code started.
 
-Next step: port the harness (see Safety net), still request the graphics from FryxGames (list below).
+Next step: tests of the existing game on the harness (see Safety net, the harness itself is done, see
+[HARNESS.md](HARNESS.md)), still request the graphics from FryxGames (list below).
 
 ## Ground rules
 
@@ -122,7 +123,8 @@ To do before any Venus change, so we can tell if the existing game breaks. No Ve
 committed: `main` can then fast-forward to that commit, and production fixes can use it. An existing bug found on
 the way gets its own commit.
 
-What we have: unit tests on in-memory tokens and machine, a few mocha tests. No harness, no full game test.
+What we have: unit tests on in-memory tokens and machine, a few mocha tests, the harness. No full game test.
+Bugs found on the way are in [TODO_VENUS.md](TODO_VENUS.md).
 
 ### Harness
 
