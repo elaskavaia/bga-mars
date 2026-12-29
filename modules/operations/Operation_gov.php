@@ -8,18 +8,19 @@ class Operation_gov extends AbsOperation {
 
     function effect(string $owner, int $inc): int {
         $parameters = array_filter(self::PARAMETERS, fn($type) => !$this->game->isParameterAtMax($type));
-        $players = $this->game->getPlayersInOrder($this->game->getCurrentStartingPlayer());
-        $playerIds = array_filter(array_keys($players), fn($playerId) => $this->game->isPlayerAlive($playerId));
-        if (!$parameters || !$playerIds) {
-            return $inc;
-        }
-        $playerId = reset($playerIds);
+        $playerId = (int) $this->game->getCurrentStartingPlayer();
         $color = $this->game->custom_getPlayerColorById($playerId);
-        $this->game->setTurnMaster($playerId); // or the last player who passed stays active
-        if (count($parameters) > 1 || in_array("w", $parameters)) {
-            $this->game->push($color, "confturn", "op_gov"); // there is a choice to undo
+        // like a normal turn, so BGA skips the player if they left
+        $this->game->setNextActivePlayerCustom($playerId, true, false);
+        $this->game->setTurnMaster($playerId);
+        $this->game->undoSavepointWithLabel("switchplayer");
+        $this->game->push($color, "confturn", "op_gov");
+        if ($parameters) {
+            $this->game->push($color, implode("/", $parameters), "op_gov");
+        } else {
+            $message = clienttranslate('${player_name} as World Government has nothing to increase, all parameters are at maximum');
+            $this->game->notifyMessage($message, [], $playerId);
         }
-        $this->game->push($color, implode("/", $parameters), "op_gov");
         return $inc;
     }
 

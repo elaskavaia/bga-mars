@@ -10,6 +10,12 @@ Random notes on todo items
   The "card" op is skipped only when `$player_id != getCurrentPlayerId()`, but the result goes out with
   notifyAllPlayers, so when the acting player is the one being updated their whole hand playability
   (card ids + info) is broadcast to everyone. State args were fixed separately via `_private`.
+* [ ] The zombie check in `PGameMachine::activatePlayerAndSwitchToState` never works: it compares a color with player
+  ids. So when a player who left has an effect waiting while somebody else is active, the active player resolves it.
+  Mostly harmless. Do not fix only the comparison: `$operations` can have several owners, all of them would be hidden.
+* [ ] Draft when the last player in turn order left: in the harness the last round ends with a stray `passdraft` prompt
+  for the active player. `machineMultiplayerDistpatch` seems to go on with its loop after the state changed. Not checked
+  on BGA. May get worse with the fix above.
 
 ## Studio build warnings (v261215-0159)
 

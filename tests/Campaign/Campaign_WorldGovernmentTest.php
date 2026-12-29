@@ -116,6 +116,7 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
         $this->start();
         $this->setTrackers(["o" => 13, "v" => 30] + self::TERRAFORMED);
         $this->passAll();
+        $this->confirmTurn();
 
         $this->assertTracker(14, "o");
         $this->assertNextGeneration();
@@ -133,16 +134,19 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
         $this->assertNextGeneration();
     }
 
-    public function testFirstPlayerWhoPassesLastChoosesToo(): void {
+    public function testFirstPlayerWhoPassesLastCanUndoOnlyTheChoice(): void {
         $this->start();
         $this->respond(self::FIRST, "fund", "award_1");
         $this->respond(self::FIRST, "skipsec");
         $this->respond(self::SECOND, "pass");
         $this->respond(self::FIRST, "pass");
         $this->respond(self::FIRST, "o");
+        $this->driver->undo();
+        $this->assertTracker(0, "o", "back to the choice, not to the pass");
+        $this->respond(self::FIRST, "v");
         $this->confirmTurn();
 
-        $this->assertTracker(1, "o");
+        $this->assertTracker(2, "v");
         $this->assertNextGeneration();
     }
 
@@ -185,30 +189,38 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
         $this->assertNextGeneration();
     }
 
-    public function testNextPlayerChoosesForTheOneWhoLeft(): void {
+    public function testNothingIsRaisedWhenTheStartingPlayerLeftBefore(): void {
         $this->start();
         $this->respond(self::FIRST, "pass");
         $this->leave(self::FIRST);
         $this->respond(self::SECOND, "pass");
-        $this->respond(self::SECOND, "v");
-        $this->respond(self::SECOND, "confturn");
+        $this->driver->skipPlayersWhoLeft();
 
-        $this->assertTracker(2, "v");
-        $this->assertTracker(2, "gen");
+        $this->assertNothingIsRaised();
+    }
+
+    public function testNothingIsRaisedWhenTheActivePlayerLeftToo(): void {
+        $picks = [self::FIRST => ["card_corp_8"], self::SECOND => ["card_corp_3"], self::THIRD => ["card_corp_4"]];
+        $this->startWith($picks, self::OPTIONS);
+        foreach (array_keys($picks) as $color) {
+            $this->respond($color, "confnocards");
+        }
+        $this->respond(self::FIRST, "pass");
+        $this->leave(self::FIRST);
+        $this->respond(self::SECOND, "pass");
+        $this->leave(self::THIRD);
+        $this->driver->skipPlayersWhoLeft();
+
+        $this->assertNothingIsRaised();
     }
 
     public function testNothingIsRaisedWhenThePlayerLeavesDuringTheChoice(): void {
         $this->start();
         $this->passAll();
         $this->leave(self::FIRST);
-        $this->game->zombieTurn([], $this->getPlayerId(self::FIRST));
-        $this->game->st_gameDispatch();
+        $this->driver->skipPlayersWhoLeft();
 
-        foreach (["t" => -30, "o" => 0, "w" => 0, "v" => 0] as $type => $value) {
-            $this->assertTracker($value, $type);
-        }
-        $this->assertTracker(2, "gen");
-        $this->assertLocation("tableau_" . self::SECOND, "starting_player");
+        $this->assertNothingIsRaised();
     }
 
     public function testOxygenRaisesTemperatureThatPlacesOcean(): void {
@@ -230,6 +242,7 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
         $this->respond(self::FIRST, "confnocards");
         $this->setTrackers(["v" => 10] + self::TERRAFORMED);
         $this->respond(self::FIRST, "pass");
+        $this->confirmTurn();
 
         $this->assertTracker(12, "v");
         $this->assertTracker(2, "gen");
@@ -240,6 +253,9 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
         $this->respond(self::FIRST, "confnocards");
         $this->setTrackers(["v" => 30] + self::TERRAFORMED);
         $this->respond(self::FIRST, "pass");
+        $logs = array_column($this->driver->getNotifications($this->getPlayerId(self::FIRST)), "log");
+        $this->assertCount(1, preg_grep("/nothing to increase/", $logs));
+        $this->confirmTurn();
 
         $this->assertTracker(2, "gen");
         $this->assertAwaited([self::FIRST], "research");
@@ -268,6 +284,15 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
 
     private function countHand(): int {
         return $this->game->tokens->countTokensInLocation("hand_" . self::FIRST);
+    }
+
+    private function assertNothingIsRaised(): void {
+        foreach (["t" => -30, "o" => 0, "w" => 0, "v" => 0] as $type => $value) {
+            $this->assertTracker($value, $type);
+        }
+        $this->assertTracker(2, "gen");
+        $this->assertAwaited([self::SECOND], "research");
+        $this->assertLocation("tableau_" . self::SECOND, "starting_player");
     }
 
     private function assertNextGeneration(): void {

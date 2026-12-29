@@ -53,6 +53,19 @@ class GameDriver {
         $this->act($playerId, "resolve", ["ops" => [["op" => $operationId] + $args]]);
     }
 
+    /** BGA calls zombieTurn for the awaited players who left */
+    function skipPlayersWhoLeft(): void {
+        for ($turn = 0; $turn < self::MAX_STATE_HOPS; $turn++) {
+            $playerIds = array_filter($this->getAwaitedPlayerIds(), $this->game->isZombiePlayer(...));
+            if (!$playerIds) {
+                return;
+            }
+            $this->game->zombieTurn($this->getMainState(reset($playerIds)), reset($playerIds));
+            $this->enterStates();
+        }
+        throw new BgaSystemException("The game does not go on without the players who left");
+    }
+
     /** Back to the last action that cannot be undone, stands in for the undo of the game which needs SQL */
     function undo(): void {
         $this->restore($this->savepoint);
