@@ -14,9 +14,10 @@ const { dom, document, errors, tooltips, unfaked } = page;
 const styles = ["tests/Harness/common.css", "terraformingmars.css"].map((file) => fs.readFileSync(path.join(root, file), "utf8"));
 const icons = `<link rel="stylesheet" href="node_modules/font-awesome/css/font-awesome.min.css">`;
 const head = `<base href="file://${root}/">${icons}${styles.map((css) => `<style>${css}</style>`).join("")}`;
-// the client code does not run in the snapshot, but the card catalog should open
+// the client code does not run in the snapshot, but the card catalog should open and dialogs should close
 const script = `<script>
   document.addEventListener("click", (event) => {
+    event.target.closest(".standard_popin_closeicon")?.closest(".standard_popin_underlay").remove();
     const toggle = event.target.closest(".expandabletoggle");
     if (!toggle) return;
     event.preventDefault();

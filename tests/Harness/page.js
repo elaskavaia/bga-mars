@@ -26,7 +26,8 @@ function fillTemplate(gamedatas, playerId) {
   return fill(template, { CURRENT_PLAYER_COLOR: gamedatas.players[playerId].color, PLAYER_NUMBER: boards.length });
 }
 
-const getActivePlayers = ({ gamestate }) => (gamestate.multiactive ?? [gamestate.active_player]).map(Number);
+const getActivePlayers = ({ gamestate }) =>
+  gamestate.name == "gameEnd" ? [] : (gamestate.multiactive ?? [gamestate.active_player]).map(Number);
 
 /** BGA puts a dark halo around light colors and a white one around the rest */
 function getNameStyle(color) {
@@ -209,6 +210,31 @@ function showLog(game, node, notifications) {
   }
 }
 
+/** The dialog that BGA shows on top of the page */
+function fakePopinDialog(document) {
+  return class {
+    create(id) {
+      this.id = `popin_${id}`;
+      document.getElementById(`${this.id}_underlay`)?.remove();
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div id="${this.id}_underlay" class="standard_popin_underlay"><div id="${this.id}" class="standard_popin">
+          <h2 id="${this.id}_title" class="standard_popin_title"></h2>
+          <a id="${this.id}_close" class="standard_popin_closeicon"><i class="fa fa-times-circle fa-2x"></i></a>
+          <div id="${this.id}_contents"></div>
+        </div></div>`
+      );
+    }
+    setTitle(title) {
+      document.getElementById(`${this.id}_title`).innerHTML = title;
+    }
+    setContent(html) {
+      document.getElementById(`${this.id}_contents`).innerHTML = html;
+    }
+    show() {}
+  };
+}
+
 function recordClickHandlers(window) {
   const clickHandlers = [];
   const { addEventListener } = window.EventTarget.prototype;
@@ -263,7 +289,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
     __: (_domain, text) => text,
     define: () => {},
     dijit: { hideTooltip: () => {} },
-    ebg: { core: { gamegui: {} }, popindialog: class {}, counter: Counter },
+    ebg: { core: { gamegui: {} }, popindialog: fakePopinDialog(document), counter: Counter },
     g_gamethemeurl: "",
     g_themeurl: "",
     g_archive_mode: false
@@ -308,6 +334,8 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
     enterState(gamedatas.gamestate);
     if (gamedatas.gamestate.private_state) enterState(gamedatas.gamestate.private_state);
     showLog(game, node, notifications);
+    const scoring = notifications.find(({ type, args }) => type == "scoringTable" && args.show);
+    if (scoring) game.notif_scoringTable(scoring);
   } catch (error) {
     errors.push(error.stack);
   }

@@ -12,8 +12,8 @@ client code. Ported from `../bga-euro`, adapted to `states.inc.php` and dojo.
 
 Output:
 
-- `snapshot.png`, `snapshot.html` - the page as the player sees it, with the game log. Only the card catalog reacts to
-  clicks
+- `snapshot.png`, `snapshot.html` - the page as the player sees it, with the game log, and the score summary when the game
+  is over. Clicks only open the card catalog and close the dialog
 - `inspect.html` - what the snapshot cannot show: all tooltips, and the elements with click handlers
 - `gamedatas.json` - what the client gets on page load
 - `notifications.json` - what the client got during the game
@@ -32,10 +32,14 @@ JSON in `tests/Harness/plays`, all fields are optional:
 - `seed` - a seed always gives the same game
 - `moves` - number of random moves to make
 - `generation` - play random moves until this generation
+- `finish` - then set the global parameters to the maximum and play to the end, see `endgame.json`. A whole random
+  game takes half a minute, this takes 10 seconds
 - `seat` - id of the player to render: 10, 12, 14 and so on, the first awaited one by default
 - `prefs` - user preferences by id, i.e. `{ "100": 2 }` for the cardboard theme
 
 ## In tests
+
+Scripted turns are in `tests/Campaign`, on top of `AbstractCampaignTestCase`. The driver itself:
 
 ```php
 $driver = new GameDriver(new GameWrapper());

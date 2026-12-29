@@ -193,3 +193,33 @@ button.disabled,
 .icon20_collapse::before {
   content: "\25BC";
 }
+
+/* Dialogs, the look is a guess */
+.standard_popin_underlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+.standard_popin {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 95%;
+  max-height: 95%;
+  overflow: auto;
+  padding: 10px 20px 20px;
+  border-radius: 8px;
+  background-color: #f0f0f0;
+}
+.standard_popin_title {
+  margin: 0 40px 10px 0;
+}
+.standard_popin_closeicon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  cursor: pointer;
+}

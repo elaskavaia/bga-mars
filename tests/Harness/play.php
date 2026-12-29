@@ -20,6 +20,13 @@ $moves = $player->play(
     $scenario["moves"] ?? ($generation ? PHP_INT_MAX : 0),
     fn($driver) => $generation && $driver->game->tokens->getTokenState("tracker_gen") >= $generation
 );
+if ($scenario["finish"] ?? false) {
+    foreach (["tracker_o", "tracker_t", "tracker_w"] as $parameter) {
+        $driver->game->tokens->setTokenState($parameter, $driver->game->getRulesFor($parameter, "max"));
+    }
+    $driver->loadState($driver->saveState()); // undo should not bring the old parameters back
+    $moves += $player->play(PHP_INT_MAX);
+}
 ob_end_clean();
 
 $playerId = $scenario["seat"] ?? $driver->getAwaitedPlayerIds()[0] ?? array_key_first($driver->game->loadPlayersBasicInfos());
