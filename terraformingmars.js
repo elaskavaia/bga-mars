@@ -4159,6 +4159,8 @@ var GameXBody = /** @class */ (function (_super) {
             var mapnum = this.getMapNumber();
             this.setupHexes(mapnum);
             this.setupMilestonesAndAwards(mapnum);
+            if (this.isVenusExpansionEnabled())
+                VenusExpansion.setup();
             _super.prototype.setup.call(this, gamedatas);
             this.removeTooltip("map_hexes");
             if (mapnum == 4) {
@@ -4871,6 +4873,10 @@ var GameXBody = /** @class */ (function (_super) {
         var _a, _b;
         return ((_b = (_a = this.gamedatas.table_options["108"]) === null || _a === void 0 ? void 0 : _a.value) !== null && _b !== void 0 ? _b : 0) > 0;
     };
+    GameXBody.prototype.isVenusExpansionEnabled = function () {
+        var _a, _b;
+        return ((_b = (_a = this.gamedatas.table_options["111"]) === null || _a === void 0 ? void 0 : _a.value) !== null && _b !== void 0 ? _b : 0) > 0;
+    };
     GameXBody.prototype.restoreScoreCounters = function () {
         var _a;
         for (var playerId in this.gamedatas.players) {
@@ -5286,6 +5292,8 @@ var GameXBody = /** @class */ (function (_super) {
                 }));
             case "tracker_t":
                 return this.generateTooltipSection(_(displayInfo.name), _("This global parameter (mean temperature at the equator) starts at -30 ˚C."));
+            case "tracker_v":
+                return this.generateTooltipSection(_(displayInfo.name), VenusExpansion.getParameterTooltip());
             case "starting_player":
                 return this.generateTooltipSection(_(displayInfo.name), _("Shifts clockwise each generation."));
             case "tracker_tagEvent":
@@ -5311,7 +5319,9 @@ var GameXBody = /** @class */ (function (_super) {
             txt += this.generateTooltipSection(_("Tiles on Mars"), _("Number of corresponding tiles played on Mars."));
         }
         else if (key.startsWith("tracker_pdelta")) {
-            txt += this.generateTooltipSection(_("Global parameters delta"), _("Your temperature, oxygen, and ocean requirements are +X or -X steps, your choice in each case."));
+            txt += this.generateTooltipSection(_("Global parameters delta"), this.isVenusExpansionEnabled()
+                ? _("Your temperature, oxygen, ocean and Venus requirements are +X or -X steps, your choice in each case.")
+                : _("Your temperature, oxygen, and ocean requirements are +X or -X steps, your choice in each case."));
         }
         else if (key.startsWith("tracker_p")) {
             txt += this.generateTooltipSection(_("Resource Production"), _("Resource icons inside brown boxes refer to production of that resource. During the production phase you add resources equal to your production."));
@@ -7884,11 +7894,25 @@ var VLayout = /** @class */ (function () {
             //standard project formatting:
             //cost -> action title
             //except for sell patents
-            if (this.game.getMapNumber() == 4 || tokenNode.id == "card_stanproj_7")
+            if (this.game.getMapNumber() == 4 || ["card_stanproj_7", "card_stanproj_9"].includes(tokenNode.id))
                 tokenNode.dataset.cost = displayInfo.cost != 0 ? displayInfo.cost : "X";
         }
     };
     return VLayout;
+}());
+/** What the page has only in games with Venus Next */
+var VenusExpansion = /** @class */ (function () {
+    function VenusExpansion() {
+    }
+    /** Has to run before the tokens are placed */
+    VenusExpansion.setup = function () {
+        $("ebd-body").classList.add("exp-venus");
+        $("tracker_w_param").insertAdjacentHTML("afterend", "<div id=\"tracker_v_param\" class=\"params_line\">\n        <div class=\"token_img venus_icon\"></div>\n        <div class=\"groupline\"><div id=\"tracker_v\" class=\"tracker param\"></div>%</div>\n      </div>");
+    };
+    VenusExpansion.getParameterTooltip = function () {
+        return _("This global parameter starts with 0% and ends with 30%, each step is 2%. It gives terraform rating like the others, but it does not have to be at maximum to end the game.");
+    };
+    return VenusExpansion;
 }());
 define([
     "dojo",

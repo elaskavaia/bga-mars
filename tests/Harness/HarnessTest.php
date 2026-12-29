@@ -137,7 +137,7 @@ final class HarnessTest extends TestCase {
 
     public function testUnknownOption() {
         $this->expectException(InvalidArgumentException::class);
-        $this->driver->start(2, ["venus" => 1]);
+        $this->driver->start(2, ["mercury" => 1]);
     }
 
     public function testGamedatasShowsOnlyOwnHand() {

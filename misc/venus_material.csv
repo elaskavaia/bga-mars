@@ -1,0 +1,32 @@
+num|name|t|r|a|e|cost|pre|tags|vp|deck|text|text_action|text_effect|text_vp|php
+#Venus Next expansion. All of it has deck=Venus: games without Venus drop it, see PGameXBody::adjustedMaterial
+#set deck=Venus
+
+#terraforming parameter
+#set id=tracker_{num}
+#set type=param
+#set create=1
+#set location=params
+v|Venus||||||||||||||'max'=>30
+
+#operation
+#set id=op_{num}
+#set type={num}
+#set create=
+#set location=
+v|Increase Venus
+
+#parameter bonuses
+#set id=param_v_{num}
+#set type=
+8|||draw||||||||||||'param'=>'v','value'=>8
+16|||tr||||||||||||'param'=>'v','value'=>16
+
+#standard project
+#set _tr=text
+#set id=card_stanproj_{num}
+#set location=display_main
+#set count=1
+#set create=1
+#set type=stanproj
+9|Air Scrapping|0|v|||15|||||For 15 M€ you get to increase Venus 1 step (and your TR)

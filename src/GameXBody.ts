@@ -65,6 +65,7 @@ class GameXBody extends GameTokens {
       const mapnum = this.getMapNumber();
       this.setupHexes(mapnum);
       this.setupMilestonesAndAwards(mapnum);
+      if (this.isVenusExpansionEnabled()) VenusExpansion.setup();
 
       super.setup(gamedatas);
       this.removeTooltip("map_hexes");
@@ -933,6 +934,10 @@ class GameXBody extends GameTokens {
     return (this.gamedatas.table_options["108"]?.value ?? 0) > 0;
   }
 
+  isVenusExpansionEnabled() {
+    return (this.gamedatas.table_options["111"]?.value ?? 0) > 0;
+  }
+
   restoreScoreCounters() {
     for (const playerId in this.gamedatas.players) {
       this.scoreCtrl[playerId]?.setValue(this.gamedatas.players[playerId].score);
@@ -1428,6 +1433,8 @@ class GameXBody extends GameTokens {
           _(displayInfo.name),
           _("This global parameter (mean temperature at the equator) starts at -30 ˚C.")
         );
+      case "tracker_v":
+        return this.generateTooltipSection(_(displayInfo.name), VenusExpansion.getParameterTooltip());
       case "starting_player":
         return this.generateTooltipSection(_(displayInfo.name), _("Shifts clockwise each generation."));
       case "tracker_tagEvent":
@@ -1462,7 +1469,9 @@ class GameXBody extends GameTokens {
     } else if (key.startsWith("tracker_pdelta")) {
       txt += this.generateTooltipSection(
         _("Global parameters delta"),
-        _("Your temperature, oxygen, and ocean requirements are +X or -X steps, your choice in each case.")
+        this.isVenusExpansionEnabled()
+          ? _("Your temperature, oxygen, ocean and Venus requirements are +X or -X steps, your choice in each case.")
+          : _("Your temperature, oxygen, and ocean requirements are +X or -X steps, your choice in each case.")
       );
     } else if (key.startsWith("tracker_p")) {
       txt += this.generateTooltipSection(

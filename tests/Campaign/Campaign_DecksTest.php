@@ -49,6 +49,7 @@ final class Campaign_DecksTest extends AbstractCampaignTestCase {
             "colonies" => [2, ["colonies" => 1], [1, 2, 3, 4, 5, 6, 8]],
             "solo goal does not matter for two players" => [2, ["solo_flavour" => 1], [1, 2, 3, 4, 5, 6]],
             "solo" => [1, [], [1, 2, 3, 4, 5, 6]],
+            "venus" => [2, ["venus" => 1], [1, 2, 3, 4, 5, 6, 9]],
             "solo with rating 63" => [1, ["solo_flavour" => 1], [1, 2, 3, 4, 5, 6, 7]],
         ];
     }

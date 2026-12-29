@@ -1,0 +1,29 @@
+/* Venus Next expansion, placeholders until there is art */
+
+.token_img.venus_icon,
+.token_img.tracker_v {
+  // a picture and not text, so that the letter scales with the icon
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23c9803a' stroke='%236b3410' stroke-width='4'/%3E%3Ctext x='50' y='71' font-size='60' font-weight='bold' font-family='sans-serif' text-anchor='middle' fill='white'%3EV%3C/text%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* above the panel with the other standard projects, there is no free place on it */
+#display_main #card_stanproj_9 {
+  top: -28%;
+  background: linear-gradient(to right, #6b3410, #c9803a);
+  color: white;
+
+  &::before,
+  &::after {
+    top: 30%;
+  }
+
+  &::after {
+    content: attr(data-name) !important; // the cardboard theme has the names on the picture
+  }
+}
+
+/* on Amazonis there is nothing above it */
+.map_4 #display_main #card_stanproj_9 {
+  top: 97%;
+}

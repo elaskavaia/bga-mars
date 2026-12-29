@@ -1,14 +1,44 @@
 # Venus Next expansion
 
-Status: active on branch `venus` since 2026-12-29, with placeholder graphics. No code started.
+Status: active on branch `venus` since 2026-12-29, with placeholder graphics.
 
-Next step: Venus parameter, option and setup (see Proposed plan), still request the graphics from FryxGames
-(list below).
+## Progress
+
+- [x] Safety net: harness and tests of the existing game, `main` is at that commit (details below)
+- [ ] Graphics
+  - [ ] Request from FryxGames
+  - [ ] Replace the placeholders
+- [ ] Venus parameter, option and setup
+  - [x] Game option, Venus material only in Venus games
+  - [x] Venus scale: operation `v`, bonuses at 8% and 16%
+  - [x] Air Scrapping standard project
+  - [x] Requirement adjustment is 2% per step
+  - [x] Solo game is won only with maximum Venus
+  - [x] Client: Venus in the panel with the parameters
+  - [ ] Venus tag counter
+  - [ ] Hoverlord milestone and Venuphile award
+  - [ ] Venus corporations option, World Government option (both variants in the rules)
+- [ ] World Government
+  - [ ] End of generation stops for the choice of the first player
+  - [ ] Parameter and ocean without rewards, triggers still work
+- [ ] The 39 simple cards
+  - [ ] Material for the cards
+  - [ ] 4 city areas outside of Mars
+  - [ ] Asteroid resource
+- [ ] New operations: 4 projects, 2 corporations
+- [ ] Shared code changes: 6 projects, 3 corporations
+- [ ] Client
+  - [ ] Venus board and scale
+  - [ ] City areas
+  - [ ] Cards, requirements and tooltips. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
+    more with an icon for `v`
+- [ ] Bugs of the existing game in [TODO_VENUS.md](TODO_VENUS.md), on `main`
 
 ## Ground rules
 
 - No rewrite of the old code, change shared files as little as possible
 - Venus code goes in its own files (material CSV, PHP, TypeScript, SCSS), shared files only get small hooks
+- Do not deploy option 111 before the cards and World Government are done, players could switch it on
 - Placeholder graphics stay minimal, they will be replaced by the real art
 
 ## Permission
@@ -24,20 +54,23 @@ Next step: Venus parameter, option and setup (see Proposed plan), still request 
 
 ## Graphics
 
-No Venus art found, and no sign it was ever requested or sent.
+The Venus board and the icons are found, the cards are not, and no sign they were ever requested or sent.
 Searched mostly by file name: local Mars assets, Downloads, Documents, Pictures, Gmail, Dropbox, Google Drive.
 
 Venus-related files we do have, in `~/Develop/bga/bga-assets/Mars`:
 
 - `Venus-Headline_JacobFryxelius.psd` - logo, in `Prelude/TM_PRELUDE - kopia/TM_PRELUDE_BOXFRONT/Links`
-- `PunchboardVenusEXTRA_BG1.jpg`, `PunchboardVenusEXTRA_BG2.jpg` - punchboard backgrounds, in `TM_AMAZONIS_ALL_LANGUAGES/TM_Amazonis_Punchboard/Links`
+- `Venus/VenusBoard` - collected from the Amazonis punchboard and the rulebook PDF:
+  - `PunchboardVenusEXTRA_BG1.jpg`, `PunchboardVenusEXTRA_BG2.jpg` - originals, print quality
+  - `venus_board_0-30.png` - normal board, bonus at 8 (card) and 16 (TR)
+  - `venus_board_0-33.png` - board with a longer scale, bonus at 8 (card), 16 (colony) and 22 (TR)
+  - Venus icon, Venus tag, floater, wild resource, Hoverlord, Venuphile - small, from the PDF
 - `Colonies/floater.png` - floater icon
 
 To request from FryxGames:
 
-- Venus board
 - All project and corporation cards, with text and without text
-- Venus tiles, milestone and award
+- Milestone, award and icons in print quality
 
 ## Where existing assets came from
 
@@ -167,13 +200,3 @@ Client part:
 - [x] Client: page load, what Venus will touch, live updates, dialogs (`tests/ClientPage.spec.ts`)
 - Snapshots of the base game and Colonies: render them from the last commit before Venus and compare by eye. Not kept in
   git, the seeds always give the same game
-
-## Proposed plan
-
-0. Safety net, one commit each: harness, harness tests of the existing game, regression tests of the code Venus
-   will touch
-1. Venus parameter, option and setup
-2. World Government
-3. The 39 simple cards
-4. New operations, then shared code changes
-5. Client: board, scale, city areas, cards

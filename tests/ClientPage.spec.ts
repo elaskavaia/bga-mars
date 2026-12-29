@@ -31,6 +31,7 @@ describe("Client page", function () {
     const results = await Promise.allSettled([
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
+      play("venus", { players: 2, options: { venus: 1 }, generation: 4 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -62,6 +63,19 @@ describe("Client page", function () {
       }
     }
     return result;
+  }
+
+  async function expectSameAfterUpdates(name: string, page: any, parameters: string[]) {
+    const start = games[name]("start");
+    const updated = loadPage(games[name]("start")); // the page changes its data
+    await updated.replay(games[name]("notifications").slice(start.notifications));
+
+    expect(updated.errors).to.deep.equal([]);
+    const end = games[name]("gamedatas").gamedatas.tokens;
+    for (const id of parameters) {
+      expect(end[id].state).to.not.equal(start.gamedatas.tokens[id].state, `${id} does not change in this game, it needs another seed`);
+    }
+    expect(describePage(updated)).to.deep.equal(describePage(page));
   }
 
   for (const name of ["base", "colonies"]) {
@@ -129,19 +143,33 @@ describe("Client page", function () {
         expect(page.errors).to.deep.equal([]);
       });
 
-      it("is the same after all updates as after a reload", async () => {
-        const start = games[name]("start");
-        const updated = loadPage(games[name]("start")); // the page changes its data
-        await updated.replay(games[name]("notifications").slice(start.notifications));
+      it("is the same after all updates as after a reload", () => expectSameAfterUpdates(name, page, PARAMETERS));
 
-        expect(updated.errors).to.deep.equal([]);
-        for (const id of PARAMETERS) {
-          expect(getServerState(id)).to.not.equal(String(start.gamedatas.tokens[id].state), `${id} does not change in this game, it needs another seed`);
-        }
-        expect(describePage(updated)).to.deep.equal(describePage(page));
+      it("has nothing of Venus", () => {
+        expect(page.document.querySelectorAll("#tracker_v, #card_stanproj_9, .venus_icon")).to.have.length(0);
       });
     });
   }
+
+  describe("with venus", () => {
+    let page: any;
+    before(() => (page = loadPage(games.venus("gamedatas"), games.venus("notifications"))));
+
+    it("loads without errors", () => {
+      expect(page.errors).to.deep.equal([]);
+    });
+
+    it("shows Venus next to the other parameters", () => {
+      const shown = page.document.querySelector("#player_config #tracker_v").dataset.state;
+      expect(shown).to.equal(String(games.venus("gamedatas").gamedatas.tokens.tracker_v.state));
+    });
+
+    it("shows the standard project with its cost", () => {
+      expect(page.document.querySelector("#display_main #card_stanproj_9").dataset.cost).to.equal("15");
+    });
+
+    it("is the same after all updates as after a reload", () => expectSameAfterUpdates("venus", page, ["tracker_v"]));
+  });
 
   describe("in a solo game", () => {
     it("loads without errors and has no milestones and awards summary", () => {

@@ -46,6 +46,7 @@ abstract class PGameXBody extends PGameMachine {
             "var_colonies" => 108,
             "var_prelude_corps" => 109,
             "var_colonies_corps" => 110,
+            "var_venus" => 111,
         ]);
         $this->tokens->autoreshuffle = true;
         $this->tokens->autoreshuffle_custom["deck_main"] = "discard_main";
@@ -122,6 +123,9 @@ abstract class PGameXBody extends PGameMachine {
                 }
                 $this->tokens->pickTokensForLocation($coloniesNum, "deck_colo", "display_colonies", -1);
                 $this->activateColonies("");
+            }
+            if ($this->isVenusVariant()) {
+                $this->notifyWithName("message", clienttranslate('Module: ${op_name}'), ["op_name" => "Venus Next"]);
             }
 
             $corps = 2; //(int)( $this->tokens->countTokensInLocation('deck_corp') / $this->getPlayersNumber());
@@ -338,6 +342,15 @@ abstract class PGameXBody extends PGameMachine {
         return $this->getGameStateValue("var_colonies") == 1;
     }
 
+    function isVenusVariant() {
+        return $this->getGameStateValue("var_venus") == 1;
+    }
+
+    /** Not part of getTerraformingProgression: Venus does not end the game */
+    function isVenusTerraformed(): bool {
+        return $this->tokens->getTokenState("tracker_v") >= $this->getRulesFor("tracker_v", "max");
+    }
+
     function isPreludeCorpsExcluded() {
         return $this->getGameStateValue("var_prelude_corps") == 1;
     }
@@ -492,7 +505,7 @@ abstract class PGameXBody extends PGameMachine {
     }
     function debug_incparam(string $res = "o", int $count = 1) {
         $color = $this->getCurrentPlayerColor();
-        $this->effect_increaseParam($color, $res, $count, $res == "t" ? 2 : 1);
+        $this->effect_increaseParam($color, $res, $count, in_array($res, ["t", "v"]) ? 2 : 1);
     }
 
     function debug_res(string $card) {
@@ -851,6 +864,9 @@ abstract class PGameXBody extends PGameMachine {
         }
         $this->prof_point("adjust", "start");
         $this->token_types = $this->token_types_orignal;
+        if (!$this->isVenusVariant()) {
+            $this->token_types = array_filter($this->token_types, fn($info) => array_get($info, "deck") !== "Venus");
+        }
         parent::adjustedMaterial($force);
 
         $adj = $this->getMapNumber();
@@ -1182,7 +1198,7 @@ abstract class PGameXBody extends PGameMachine {
                 return $value;
             }
             $mods = array_get($options, "mods", 0);
-            if ($x == "t") {
+            if ($x == "t" || $x == "v") {
                 $mods = $mods * 2;
             }
             return $value + $mods;
@@ -2317,7 +2333,7 @@ abstract class PGameXBody extends PGameMachine {
         }
 
         $this->effect_incTerraformingRank($color, $steps, ["reason_tr" => $this->getReason("op_$type")]);
-        if ($this->getTerraformingProgression() >= 100) {
+        if ($type != "v" && $this->getTerraformingProgression() >= 100) {
             $this->notifyWithName("message_warning", clienttranslate("The terraforming is complete!!!"));
         }
         return true;
@@ -2600,10 +2616,11 @@ abstract class PGameXBody extends PGameMachine {
                     $win = true;
                 }
             } else {
-                $this->notifyMessage(clienttranslate('The goal was to complete the terraforming by the end of generation ${maxgen}'), [
-                    "maxgen" => $maxgen,
-                ]);
-                if ($this->getTerraformingProgression() >= 100) {
+                $goal = $this->isVenusVariant()
+                    ? clienttranslate('The goal was to complete the terraforming, including Venus, by the end of generation ${maxgen}')
+                    : clienttranslate('The goal was to complete the terraforming by the end of generation ${maxgen}');
+                $this->notifyMessage($goal, ["maxgen" => $maxgen]);
+                if ($this->getTerraformingProgression() >= 100 && (!$this->isVenusVariant() || $this->isVenusTerraformed())) {
                     $win = true;
                 }
             }

@@ -5090,6 +5090,53 @@ $this->token_types = [
   'name' => clienttranslate('Trade Fleet Tile'),
 ],
     /* --- gen php end colo_material --- */
+    /* --- gen php begin venus_material --- */
+// #Venus Next expansion. All of it has deck=Venus: games without Venus drop it, see PGameXBody::adjustedMaterial
+// #terraforming parameter
+ 'tracker_v' => [  //
+  'deck' => 'Venus',
+  'type' => 'param',
+  'create' => 1,
+  'location' => 'params',
+  'num' => 'v',
+  'name' => clienttranslate('Venus'),
+  'max'=>30,
+],
+// #operation
+ 'op_v' => [  //
+  'deck' => 'Venus',
+  'type' => 'v',
+  'num' => 'v',
+  'name' => clienttranslate('Increase Venus'),
+],
+// #parameter bonuses
+ 'param_v_8' => [  //
+  'deck' => 'Venus',
+  'num' => 8,
+  'r' => 'draw',
+  'param'=>'v','value'=>8,
+],
+ 'param_v_16' => [  //
+  'deck' => 'Venus',
+  'num' => 16,
+  'r' => 'tr',
+  'param'=>'v','value'=>16,
+],
+// #standard project
+ 'card_stanproj_9' => [  //
+  'deck' => 'Venus',
+  'type' => 'stanproj',
+  'create' => 1,
+  'location' => 'display_main',
+  'count' => 1,
+  'num' => 9,
+  'name' => clienttranslate('Air Scrapping'),
+  't' => 0,
+  'r' => 'v',
+  'cost' => 15,
+  'text' => clienttranslate('For 15 M€ you get to increase Venus 1 step (and your TR)'),
+],
+    /* --- gen php end venus_material --- */
 
     /* --- gen php begin proj_material --- */
 // #
