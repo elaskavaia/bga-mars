@@ -15,7 +15,7 @@ spl_autoload_register(function ($class_name) {
         default:
             if (strpos($class_name, "Operation_") === 0) {
                 include "modules/operations/" . $class_name . ".php";
-            } else {
+            } elseif (file_exists(__DIR__ . "/$class_name.php")) {
                 include "modules/" . $class_name . ".php";
             }
             break;

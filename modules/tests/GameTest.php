@@ -97,7 +97,8 @@ final class GameTest extends TestCase {
 
         $this->assertEquals("limbo", $m->tokens->getTokenLocation("card_corp_2"));
         $this->assertEquals("limbo", $m->tokens->getTokenLocation("card_prelude_P11"));
-        $public = toJson(array_filter($m->debugNotifs, fn($notif) => $notif["player_id"] == 0));
+        $public = toJson(array_filter($m->notify->_getNotifications(), fn($notif) => $notif["channel"] == "broadcast"));
+        $this->assertStringContainsString("card_corp_1", $public);
         $this->assertStringNotContainsString("card_corp_2", $public);
         $this->assertStringNotContainsString("card_prelude_P11", $public);
     }
@@ -917,6 +918,8 @@ final class GameTest extends TestCase {
         $op = array_shift($top1);
         $m->action_resolve(["ops" => [["op" => $op["id"]]]]);
         $this->assertNotEquals(STATE_MULTIPLAYER_CHOICE, $m->gamestate->getCurrentStateId($p1));
+        $this->assertEquals("multiplayerDispatch", $m->gamestate->state()["name"]);
+        $this->assertFalse($m->gamestate->isPlayerActive($p1));
         $p2 = $m->getPlayerIdByColor(BCOLOR);
         $m->_setCurrentPlayerId($p2);
         $res = $m->gamestate->getCurrentStateId($p2);
@@ -926,7 +929,13 @@ final class GameTest extends TestCase {
         $this->assertEquals(1, count($top1));
         $op = array_shift($top1);
         $m->action_resolve(["ops" => [["op" => $op["id"]]]]);
-        $this->assertNotEquals(STATE_MULTIPLAYER_CHOICE, $m->gamestate->getCurrentStateId($p1));
+        $this->assertNotEquals(STATE_MULTIPLAYER_CHOICE, $m->gamestate->getCurrentStateId($p2));
+        $this->assertEquals("gameDispatch", $m->gamestate->state()["name"]);
+    }
+
+    public function testMultiplayerDispatchWithNothingToDo() {
+        $m = $this->game();
+        $m->gamestate->jumpToState(STATE_MULTIPLAYER_DISPATCH);
         $m->st_gameDispatchMultiplayer();
         $this->assertEquals("gameDispatch", $m->gamestate->state()["name"]);
     }
@@ -2161,7 +2170,7 @@ final class GameTest extends TestCase {
 
         $game->bgaUndoRestorePoint();
 
-        $notifs = array_values(array_filter($game->debugNotifs, fn($notif) => $notif["type"] == "undoRestorePoint"));
+        $notifs = array_values(array_filter($game->notify->_getNotifications(), fn($notif) => $notif["type"] == "undoRestorePoint"));
         $this->assertCount(1, $notifs);
         $this->assertEquals($expected, $notifs[0]["args"]["bgaPlayerScores"] ?? null);
     }

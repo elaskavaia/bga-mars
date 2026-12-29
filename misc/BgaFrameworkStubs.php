@@ -96,6 +96,7 @@ namespace Bga\GameFramework\Actions\Types {
             ?string $name = null,
             public ?bool $associative = true,
             public ?bool $alphanum = true,
+            public ?string $class = null,
         ) {}
 
         public function getValue(string $paramName): mixed { return []; }
@@ -137,9 +138,18 @@ namespace Bga\GameFramework\States {
             public string $descriptionMyTurn = '',
             public array $transitions = [],
             public bool $updateGameProgression = false,
-            public ?int $initialPrivate = null,
+            public string|int|null $initialPrivate = null,
         ) {
             if ($name == null) $this->name = substr(strrchr(get_class($this), '\\') ?: get_class($this), 1);
+            if (isset($game->bga)) {
+                $this->bga = $game->bga;
+                foreach (['globals', 'notify', 'legacy', 'tableOptions', 'userPreferences', 'tableStats', 'playerStats', 'deckFactory', 'counterFactory', 'playerScore', 'playerScoreAux'] as $property) {
+                    if (isset($game->bga->$property)) {
+                        $this->$property = $game->bga->$property;
+                    }
+                }
+            }
+            $this->gamestate = $game->gamestate ?? null;
         }
 
         /**
@@ -239,9 +249,43 @@ namespace Bga\GameFramework {
         public ?array $transitions = null;
         public ?bool $updateGameProgression = false;
         public ?int $initialPrivate = null;
+        private array $allProperties = [];
+
+        private const LEGACY_KEYS = [
+            'name' => 'name',
+            'description' => 'description',
+            'descriptionMyTurn' => 'descriptionmyturn',
+            'action' => 'action',
+            'args' => 'args',
+            'possibleActions' => 'possibleactions',
+            'transitions' => 'transitions',
+            'updateGameProgression' => 'updateGameProgression',
+            'initialPrivate' => 'initialprivate',
+        ];
+
+        /**
+         * Typed properties coerce like production's casts ("true" from states.inc.php becomes true), as long as
+         * this file stays without strict_types.
+         */
+        public static function fromArray(array $row): self {
+            $state = new self();
+            $state->allProperties = $row;
+            foreach (self::LEGACY_KEYS as $property => $key) {
+                if (isset($row[$key])) {
+                    $state->$property = $row[$key];
+                }
+            }
+            $type = $row['type'] ?? 'activeplayer';
+            $state->type = $type instanceof StateType ? $type : StateType::from($type);
+            return $state;
+        }
 
         public function toArray(): array {
-            return [];
+            $row = ['type' => $this->type?->value];
+            foreach (self::LEGACY_KEYS as $property => $key) {
+                $row[$key] = $this->$property;
+            }
+            return array_merge($this->allProperties, $row);
         }
     }
 
@@ -372,7 +416,9 @@ namespace Bga\GameFramework {
      * Object to regroup all framework subobjects.
      */
     abstract class Bga {
+        public Db\Db $db;
         public Db\Globals $globals;
+        public Data $data;
         public Notify $notify;
         public Logs $logs;
         public Legacy $legacy;
@@ -389,6 +435,42 @@ namespace Bga\GameFramework {
         public Components\Counters\PlayerCounter $playerScoreAux;
     }
 
+    /** Reads data/ of the current directory, which is the game folder when its tests run. */
+    class Data {
+        /**
+         * Read the raw contents of a file in the game's data directory.
+         *
+         * @param string $relativePath Path relative to data/, with "/" separators.
+         * @throws SystemException If the path is invalid or the file cannot be read.
+         */
+        public function loadFile(string $relativePath): string {
+            $path = "data/$relativePath";
+            if (str_contains($relativePath, "\\") || array_intersect(explode("/", $relativePath), ["", ".", ".."])) {
+                throw new SystemException("Invalid data path: $relativePath");
+            }
+            if (!is_file($path) || !is_readable($path)) {
+                throw new SystemException("Cannot read $path");
+            }
+            return file_get_contents($path);
+        }
+
+        /**
+         * Decode a JSON file in the game's data directory. Paths ending in .jsonc use JSONC.
+         * JSON objects become associative arrays.
+         *
+         * @param string $relativePath Path relative to data/, with "/" separators.
+         * @throws SystemException If the path is invalid or the file cannot be read.
+         * @throws \JsonException If the file contains invalid JSON or JSONC.
+         */
+        public function loadJson(string $relativePath): mixed {
+            $json = $this->loadFile($relativePath);
+            if (str_ends_with($relativePath, ".jsonc")) {
+                $json = Table::_stripJsonc($json);
+            }
+            return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        }
+    }
+
     // ---- Notify (concrete, with in-memory implementation) ----
 
     class Notify {
@@ -400,8 +482,14 @@ namespace Bga\GameFramework {
          *
          * @param callable $fn The decorator function. Expected signature: `function(string $message, array $args): array`
          */
-        public function addDecorator(callable $fn) {
+        public function addDecorator(callable $fn): void {
             $this->decorators[] = $fn;
+        }
+
+        /**
+         * Tell if notification targets will be player no (true) or player id (false).
+         */
+        public function setUseNo(bool $useNo): void {
         }
 
         private function applyDecorators(string $message, array $args): array {
@@ -440,15 +528,14 @@ namespace Bga\GameFramework {
         /**
          * Send a notification to a single player of the game.
          *
-         * @param int $playerId the player ID to send the notification to.
+         * @param int $playerIdOrNo the player ID (or no if useNo: true) to send the notification to.
          * @param string $notifName a comprehensive string code that explain what is the notification for.
          * @param (string | NotificationMessage) $message some text that can be displayed on player's log window (should be surrounded by clienttranslate if not empty).
          * @param array $args notification arguments.
          */
-        public function player(int $playerId, string $notifName, string | NotificationMessage $message = '', array $args = []): void {
+        public function player(int $playerIdOrNo, string $notifName, string | NotificationMessage $message = '', array $args = []): void {
             [$msg, $args] = $this->expandMessage($message, $args);
-            $args = $this->applyDecorators($msg, $args);
-            $this->notifications[] = ["type" => $notifName, "log" => $msg, "args" => $args, "channel" => "player", "player_id" => $playerId];
+            $this->_saveNotification($notifName, $msg, $this->applyDecorators($msg, $args), $playerIdOrNo);
         }
 
         /**
@@ -460,12 +547,26 @@ namespace Bga\GameFramework {
          */
         public function all(string $notifName, string | NotificationMessage $message = '', array $args = []): void {
             [$msg, $args] = $this->expandMessage($message, $args);
-            $args = $this->applyDecorators($msg, $args);
-            $this->notifications[] = ["type" => $notifName, "log" => $msg, "args" => $args, "channel" => "broadcast"];
+            $this->_saveNotification($notifName, $msg, $this->applyDecorators($msg, $args));
+        }
+
+        /** Store a notification as sent; legacy Table::notify* calls land here undecorated, like production. */
+        public function _saveNotification(string $notifName, string $msg, array $args, ?int $playerId = null): void {
+            $this->notifications[] = $playerId === null
+                ? ["type" => $notifName, "log" => $msg, "args" => $args, "channel" => "broadcast"]
+                : ["type" => $notifName, "log" => $msg, "args" => $args, "channel" => "player", "player_id" => $playerId];
+        }
+
+        public function alwaysMergePrivate(): void {
+
         }
 
         public function _getNotifications() {
             return $this->notifications;
+        }
+
+        public function _getLastNotification(): ?array {
+            return $this->notifications ? $this->notifications[array_key_last($this->notifications)] : null;
         }
     }
 
@@ -585,6 +686,25 @@ namespace Bga\GameFramework {
         }
 
         /**
+         * Retrieve tournament information.
+         *
+         * Returns an empty array when the table is not part of a tournament.
+         *
+         * @return array{
+         *   id?: int,
+         *   name?: string,
+         *   championship_name?: string,
+         *   oot_options?: string,
+         *   tournament_group?: int,
+         *   tournament_parent_id?: int|null,
+         *   avatar?: string
+         * }
+         */
+        public function getInfo(): array {
+            return [];
+        }
+
+        /**
          * Retrieve tournament seeds for deterministic randomness.
          *
          * Returns an empty array when the table is not part of a tournament.
@@ -649,6 +769,9 @@ namespace Bga\GameFramework {
     // ---- TableOptions ----
 
     class TableOptions {
+        // options live in gamestate->table_globals, so tests seeding table_globals keep working
+        public function __construct(private Table $game) {}
+
         /**
          * Get the value of a table option.
          *
@@ -656,7 +779,20 @@ namespace Bga\GameFramework {
          * @return int|null the option value, or null if the option doesn't exist (for example on a table created before a new option was added).
          */
         public function get(int $optionId): ?int {
-            return 0;
+            $value = $this->game->gamestate->table_globals[$optionId] ?? null;
+            return $value === null ? null : (int) $value;
+        }
+
+        /**
+         * Set the value of a table option.
+         *
+         * Call this only for Random options, to update the table with the selected value.
+         *
+         * @param int $optionId the option id as in the gameoptions.json file
+         * @param int $value the value to set the option to
+         */
+        public function set(int $optionId, int $value): void {
+            $this->game->gamestate->table_globals[$optionId] = $value;
         }
 
         /**
@@ -676,11 +812,32 @@ namespace Bga\GameFramework {
         function isRealTime(): bool {
             return false;
         }
+
+        /**
+         * Returns the current game version.
+         *
+         * @return int the game version
+         */
+        public function getGameVersion(): int {
+            return 0;
+        }
+
+        /**
+         * Get the selected language index as defined in the gameinfos file.
+         *
+         * @return int|null the selected language index, or null if the game has no game languages.
+         */
+        public function getGameLanguage(): ?int {
+            return null;
+        }
     }
 
     // ---- UserPreferences ----
 
     class UserPreferences {
+        /** @var array<int, array<int, int>> */
+        private array $data = [];
+
         /**
          * Gets the value of a user preference for a player (cached in game DB).
          *
@@ -689,13 +846,23 @@ namespace Bga\GameFramework {
          * @return int|null the user preference value, or null if unset
          */
         function get(int $playerId, int $prefId): ?int {
-            return null;
+            return $this->data[$playerId][$prefId] ?? null;
+        }
+
+        /**
+         * Test-only: seed a preference the real framework would read from the player's profile.
+         */
+        public function _set(int $playerId, int $prefId, int $value): void {
+            $this->data[$playerId][$prefId] = $value;
         }
     }
 
     // ---- TableStats ----
 
     class TableStats {
+        /** @var array<string, int|float|bool> */
+        private array $data = [];
+
         /**
          * Create a statistic entry with a default value.
          *
@@ -703,6 +870,9 @@ namespace Bga\GameFramework {
          * @param int|float|bool $value Default value to register.
          */
         public function init(string|array $nameOrNames, int|float|bool $value): void {
+            foreach (is_array($nameOrNames) ? $nameOrNames : [$nameOrNames] as $name) {
+                $this->data[$name] = $value;
+            }
         }
 
         /**
@@ -712,6 +882,7 @@ namespace Bga\GameFramework {
          * @param int|float|bool $value Value to persist.
          */
         public function set(string $name, int|float|bool $value): void {
+            $this->data[$name] = $value;
         }
 
         /**
@@ -721,6 +892,7 @@ namespace Bga\GameFramework {
          * @param int|float $delta Signed difference to apply.
          */
         public function inc(string $name, int|float $delta): void {
+            $this->data[$name] = ($this->data[$name] ?? 0) + $delta;
         }
 
         /**
@@ -731,13 +903,24 @@ namespace Bga\GameFramework {
          * @return int|float|bool The statistic value.
          */
         public function get(string $name): int|float|bool {
-            return 0;
+            return $this->data[$name] ?? 0;
         }
     }
 
     // ---- PlayerStats ----
 
     class PlayerStats {
+        /** @var array<string, array<int, int|float|bool>> */
+        private array $data = [];
+
+        public function __construct(private ?TableStats $tableStats = null) {}
+
+        /**
+         * Set whether player arguments use player numbers (true) or player IDs (false).
+         */
+        public function setUseNo(bool $useNo): void {
+        }
+
         /**
          * Create a statistic entry with a default value.
          *
@@ -746,6 +929,15 @@ namespace Bga\GameFramework {
          * @param bool $updateTableStat if there is a table stat of the same name to init at the same time (for example, for a turnNumber counter that would store the turns played by each player but also the total of turns for the table)
          */
         public function init(string|array $nameOrNames, int|float|bool $value, bool $updateTableStat = false): void {
+            $names = is_array($nameOrNames) ? $nameOrNames : [$nameOrNames];
+            foreach ($names as $name) {
+                if (!isset($this->data[$name])) {
+                    $this->data[$name] = [];
+                }
+            }
+            if ($updateTableStat) {
+                $this->tableStats?->init($nameOrNames, $value);
+            }
         }
 
         /**
@@ -753,9 +945,10 @@ namespace Bga\GameFramework {
          *
          * @param string $name Statistic identifier defined in `stats.json`.
          * @param int|float|bool $value Value to persist.
-         * @param int $player_id Target player id.
+         * @param int $playerIdOrNo Target player ID, or player number when useNo is true.
          */
-        public function set(string $name, int|float|bool $value, int $player_id): void {
+        public function set(string $name, int|float|bool $value, int $playerIdOrNo): void {
+            $this->data[$name][$playerIdOrNo] = $value;
         }
 
         /**
@@ -765,6 +958,11 @@ namespace Bga\GameFramework {
          * @param int|float|bool $value Value to persist for all players.
          */
         public function setAll(string $name, int|float|bool $value): void {
+            if (isset($this->data[$name])) {
+                foreach ($this->data[$name] as $pid => $_) {
+                    $this->data[$name][$pid] = $value;
+                }
+            }
         }
 
         /**
@@ -772,10 +970,17 @@ namespace Bga\GameFramework {
          *
          * @param string $name Statistic identifier defined in `stats.json`.
          * @param int|float $delta Signed difference to apply.
-         * @param int $player_id Target player id.
+         * @param int $playerIdOrNo Target player ID, or player number when useNo is true.
          * @param bool $updateTableStat if there is a table stat of the same name to update at the same time (for example, for a turnNumber counter that would store the turns played by each player but also the total of turns for the table)
          */
-        public function inc(string $name, int|float $delta, int $player_id, bool $updateTableStat = false): void {
+        public function inc(string $name, int|float $delta, int $playerIdOrNo, bool $updateTableStat = false): void {
+            if (!isset($this->data[$name][$playerIdOrNo])) {
+                $this->data[$name][$playerIdOrNo] = 0;
+            }
+            $this->data[$name][$playerIdOrNo] += $delta;
+            if ($updateTableStat) {
+                $this->tableStats?->inc($name, $delta);
+            }
         }
 
         /**
@@ -785,18 +990,23 @@ namespace Bga\GameFramework {
          * @param int|float $delta Signed difference to apply.
          */
         public function incAll(string $name, int|float $delta): void {
+            if (isset($this->data[$name])) {
+                foreach ($this->data[$name] as $pid => $_) {
+                    $this->data[$name][$pid] += $delta;
+                }
+            }
         }
 
         /**
          * Fetch a player statistic.
          *
          * @param string $name Statistic identifier defined in `stats.json`.
-         * @param int $player_id Target player id.
+         * @param int $playerIdOrNo Target player ID, or player number when useNo is true.
          *
          * @return int|float|bool The statistic value.
          */
-        public function get(string $name, int $player_id): int|float|bool {
-            return 0;
+        public function get(string $name, int $playerIdOrNo): int|float|bool {
+            return $this->data[$name][$playerIdOrNo] ?? 0;
         }
 
         /**
@@ -807,7 +1017,7 @@ namespace Bga\GameFramework {
          * @return array<int, int|float|bool> Player id keyed map of the statistic values.
          */
         public function getAll(string $name): array {
-            return [];
+            return $this->data[$name] ?? [];
         }
     }
 
@@ -826,6 +1036,11 @@ namespace Bga\GameFramework {
         private $active_player = null;
         var $states = [];
         private $private_states = [];
+        /**
+         * Test-only: the game object, set by the Table constructor. state() without $bSkipStateArgs invokes
+         * the current state's 'args' method on it, like production loadStateArgs(). Null only in a standalone machine.
+         */
+        public $game = null;
 
         function __construct() {
         }
@@ -834,9 +1049,118 @@ namespace Bga\GameFramework {
             $this->states = $states;
         }
 
+        /** @var array<int, States\GameState> */
+        private array $stateClasses = [];
+
+        /**
+         * Test-only opt-in to run state classes like the framework: entering a state runs its onEnteringState,
+         * and a state returned by onEnteringState, an act method or zombie is entered next.
+         *
+         * @param class-string<States\GameState> ...$classNames
+         */
+        public function _enableStateClasses(string ...$classNames): void {
+            foreach ($classNames as $className) {
+                $state = new $className($this->game);
+                $this->stateClasses[$state->id] = $state;
+            }
+        }
+
+        /**
+         * Test-only: a player request to an act method of the state that player is in, with #[PossibleAction] and
+         * active player checks; magic params (activePlayerId, currentPlayerId, activePlayerNo, currentPlayerNo,
+         * args) are filled by name, the others come from $params. Needs _enableStateClasses().
+         */
+        public function _act(string $method, array $params = [], ?int $playerId = null): void {
+            $playerId ??= (int) $this->getActivePlayerId();
+            $state = $this->stateClassFor($playerId);
+            $reflection = method_exists($state, $method) ? new \ReflectionMethod($state, $method) : null;
+            if (!$reflection?->getAttributes(States\PossibleAction::class)) {
+                throw new SystemException("$method is not a possible action in state {$state->name}");
+            }
+            $argumentNames = [...array_keys($params), ...array_map(fn($parameter) => $parameter->getName(), $reflection->getParameters())];
+            foreach (array_intersect(['action', 'table'], $argumentNames) as $reserved) {
+                throw new SystemException("sorry you cannot use '$reserved' argument (reserved)");
+            }
+            $checkAction = $reflection->getAttributes(Actions\CheckAction::class)[0] ?? null;
+            if (($checkAction?->newInstance()->enabled ?? true) && !$this->isPlayerActive($playerId)) {
+                throw new UserException("It is not your turn");
+            }
+            $previousPlayerId = $this->game->_getCurrentPlayerId();
+            $this->game->_setCurrentPlayerId($playerId);
+            try {
+                $this->transitionTo($this->callStateMethod($state, $method, $params));
+            } finally {
+                $this->game->_setCurrentPlayerId($previousPlayerId);
+            }
+        }
+
+        /** Test-only: runs the zombie method of the state that player is in. Needs _enableStateClasses(). */
+        public function _zombie(int $playerId): void {
+            $this->transitionTo($this->stateClassFor($playerId)->zombie($playerId));
+        }
+
+        private function stateClassFor(int $playerId): States\GameState {
+            $stateId = $this->getCurrentStateId($playerId);
+            return $this->stateClasses[$stateId] ?? throw new SystemException("No state class for state $stateId, see _enableStateClasses");
+        }
+
+        private function callStateMethod(States\GameState $state, string $method, array $params = []): mixed {
+            $arguments = [];
+            foreach ((new \ReflectionMethod($state, $method))->getParameters() as $parameter) {
+                $name = $parameter->getName();
+                $arguments[$name] = array_key_exists($name, $params) ? $params[$name] : match (strtolower(str_replace('_', '', $name))) {
+                    'activeplayerid' => (int) $this->getActivePlayerId(),
+                    'currentplayerid' => (int) $this->game->getCurrentPlayerId(),
+                    'activeplayerno' => (int) $this->game->getPlayerNoById((int) $this->getActivePlayerId()),
+                    'currentplayerno' => (int) $this->game->getPlayerNoById((int) $this->game->getCurrentPlayerId()),
+                    'args' => method_exists($state, 'getArgs') ? $this->callStateMethod($state, 'getArgs') : [],
+                    default => $parameter->isDefaultValueAvailable()
+                        ? $parameter->getDefaultValue()
+                        : throw new SystemException("Missing parameter \$$name for {$state->name}::$method"),
+                };
+            }
+            return $state->$method(...$arguments);
+        }
+
+        /** A transition name, state id, state class, or callable giving one of these; null stays in the current state. */
+        private function transitionTo(mixed $next): void {
+            if (!is_string($next) && is_callable($next)) {
+                $next = $next();
+            }
+            if ($next === null) {
+                return;
+            }
+            if (is_string($next) && !is_numeric($next) && !is_subclass_of($next, States\GameState::class)) {
+                $next = $this->getStateNumberByTransition($next);
+            }
+            $this->jumpToState($next);
+        }
+
+        private function stateRow(?int $stateId = null): array {
+            $stateId ??= $this->current_state;
+            $state = $this->states[$stateId] ?? null;
+            $stateClass = $this->stateClasses[$stateId] ?? null;
+            if ($state === null && $stateClass === null) {
+                return ['type' => 'activeplayer'];
+            }
+            if ($stateClass) {
+                $state = ($state ?? []) + [
+                    'name' => $stateClass->name,
+                    'type' => $stateClass->type->value,
+                    'description' => $stateClass->description,
+                    'descriptionmyturn' => $stateClass->descriptionMyTurn,
+                    'transitions' => $stateClass->transitions,
+                    'updateGameProgression' => $stateClass->updateGameProgression,
+                    'initialprivate' => $stateClass->initialPrivate === null ? null : $this->toStateId($stateClass->initialPrivate, 'initialPrivate'),
+                ];
+            }
+            $state['id'] = $stateId;
+            return $state;
+        }
+
         function getStateNumberByTransition($transition) {
-            $state = $this->state();
-            foreach ($state['transitions'] as $pos => $next_state) {
+            $state = $this->stateRow();
+            foreach ($state['transitions'] ?? [] as $pos => $next_state) {
                 if ($transition == $pos || !$transition) {
                     return $next_state;
                 }
@@ -854,7 +1178,6 @@ namespace Bga\GameFramework {
          */
         final public function changeActivePlayer(int $playerId): void {
             $this->active_player = $playerId;
-            $this->states[$this->current_state]['active_player'] = $playerId;
         }
 
         /**
@@ -867,8 +1190,7 @@ namespace Bga\GameFramework {
         }
 
         public function getActivePlayerId() {
-            $state = $this->state();
-            return $state['active_player'] ?? $this->active_player;
+            return $this->active_player;
         }
 
         /**
@@ -883,13 +1205,35 @@ namespace Bga\GameFramework {
          * @return string[] The list of active players (ids typed as strings).
          */
         final public function getActivePlayerList(): array {
-            $state = $this->state();
-            if ($state['type'] == 'activeplayer') {
+            $state = $this->stateRow();
+            $type = $state['type'] ?? 'activeplayer';
+            if ($type == 'activeplayer') {
                 return [$this->getActivePlayerId()];
-            } else if ($state['type'] == 'multipleactiveplayer') {
-                return $state['multiactive'] ?? [];
+            } else if ($type == 'multipleactiveplayer') {
+                return $this->multiactivePlayerIds();
             } else
                 return [];
+        }
+
+        /** @var ?int[] null until a multiactive setter runs, then a legacy 'multiactive' state row key is ignored */
+        private ?array $multiactivePlayers = null;
+
+        private function multiactivePlayerIds(): array {
+            return array_map('strval', $this->multiactivePlayers ?? $this->stateRow()['multiactive'] ?? []);
+        }
+
+        private function setMultiactivePlayers(array $playerIds): void {
+            $playerIds = array_unique(array_map('intval', $playerIds));
+            sort($playerIds);
+            $this->multiactivePlayers = $playerIds;
+        }
+
+        private function nextStateIfNoneActive(callable|string|int $nextState): bool {
+            if ($this->multiactivePlayerIds()) {
+                return false;
+            }
+            $this->transitionTo($nextState);
+            return true;
         }
 
         /**
@@ -901,7 +1245,8 @@ namespace Bga\GameFramework {
          * @return array the current private state for the player as an array
          */
         final public function getPrivateState(int $playerId): ?array {
-            return $this->private_states[$playerId] ?? null;
+            $id = $this->private_states[$playerId] ?? null;
+            return $id === null ? null : ($this->states[$id] ?? []) + ['id' => $id];
         }
 
         /**
@@ -920,7 +1265,7 @@ namespace Bga\GameFramework {
          * @param int $playerId
          */
         final public function initializePrivateState(int $playerId): void {
-            $state = $this->state();
+            $state = $this->stateRow();
             $privstate = $state['initialprivate'];
             $this->setPrivateState($playerId, $privstate);
         }
@@ -956,7 +1301,7 @@ namespace Bga\GameFramework {
          * @deprecated use isMultiactiveState
          */
         final public function isMutiactiveState(): bool {
-            $state = $this->state();
+            $state = $this->stateRow();
             return ($state['type'] == 'multipleactiveplayer');
         }
 
@@ -966,7 +1311,7 @@ namespace Bga\GameFramework {
          * @return bool if the main state is MULTIPLE_ACTIVE_PLAYER.
          */
         public function isMultiactiveState(): bool {
-            $state = $this->state();
+            $state = $this->stateRow();
             return (($state['type'] ?? 'activeplayer') == 'multipleactiveplayer');
         }
 
@@ -980,7 +1325,7 @@ namespace Bga\GameFramework {
          * @return bool if this player is active.
          */
         final public function isPlayerActive(int $player_id): bool {
-            return false;
+            return in_array($player_id, $this->getActivePlayerList());
         }
 
         /**
@@ -993,7 +1338,22 @@ namespace Bga\GameFramework {
          * @param int|class-string<Bga\GameFramework\States\GameState> $next_state the state id, or class name if using Class states
          */
         final public function jumpToState(int|string $next_state): void {
-            $this->current_state = $next_state;
+            $this->current_state = $this->toStateId($next_state, "jumpToState");
+            $state = $this->stateClasses[$this->current_state] ?? null;
+            if ($state && method_exists($state, 'onEnteringState')) {
+                $this->transitionTo($this->callStateMethod($state, 'onEnteringState'));
+            }
+        }
+
+        /** Accepts a state id, a numeric string or a state class name, and rejects anything else. */
+        private function toStateId(int|string $state, string $caller): int {
+            if (is_numeric($state)) {
+                return (int) $state;
+            }
+            if ($this->game && is_subclass_of($state, States\GameState::class)) {
+                return (new $state($this->game))->id;
+            }
+            throw new \feException("$caller must be called with a state id or a state class, called with '$state'");
         }
 
         /**
@@ -1075,6 +1435,8 @@ namespace Bga\GameFramework {
          * @param bool $bInactivePlayersNotOnTheList if the players not in the list should be made inactive
          */
         final public function setAllPlayersMultiactive(): void {
+            $players = $this->game?->loadPlayersBasicInfos() ?? [];
+            $this->setMultiactivePlayers(array_keys(array_filter($players, fn($player) => !$player['player_zombie'] && !$player['player_eliminated'])));
         }
 
         /**
@@ -1083,7 +1445,8 @@ namespace Bga\GameFramework {
          * @param string|int|class-string<Bga\GameFramework\States\GameState> $next_state the transition name, or state id, or class name if using Class states
          */
         final public function setAllPlayersNonMultiactive(string $next_state): bool {
-            return false;
+            $this->setMultiactivePlayers([]);
+            return $this->nextStateIfNoneActive($next_state);
         }
 
         /**
@@ -1097,8 +1460,9 @@ namespace Bga\GameFramework {
          * @param string|int|class-string<Bga\GameFramework\States\GameState> $next_state the transition name, or state id, or class name if using Class states
          * @return bool if the call moved to the next state
          */
-        final public function setPlayerNonMultiactive(int $player, string $nextState): bool {
-            return false;
+        final public function setPlayerNonMultiactive(int $player, callable|string|int $nextState): bool {
+            $this->setMultiactivePlayers(array_diff($this->multiactivePlayerIds(), [$player]));
+            return $this->nextStateIfNoneActive($nextState);
         }
 
         /**
@@ -1116,8 +1480,9 @@ namespace Bga\GameFramework {
          * @param bool $bInactivePlayersNotOnTheList if the players not in the list should be made inactive
          * @return bool if the call moved to the next state
          */
-        final public function setPlayersMultiactive(array $players, string $nextState, bool $bInactivePlayersNotOnTheList = false): bool {
-            return false;
+        final public function setPlayersMultiactive(array $players, callable|string|int $nextState, bool $bInactivePlayersNotOnTheList = false): bool {
+            $this->setMultiactivePlayers($bInactivePlayersNotOnTheList ? $players : array_merge($this->multiactivePlayerIds(), $players));
+            return $this->nextStateIfNoneActive($nextState);
         }
 
         /**
@@ -1131,10 +1496,10 @@ namespace Bga\GameFramework {
          * - Note: this method can run action or args methods of the target state for specified player
          *
          * @param int $playerId the player id
-         * @param int $newStateId the new state id
+         * @param int|class-string<Bga\GameFramework\States\GameState> $newStateId the new state id, or class name if using Class states
          */
-        final public function setPrivateState(int $playerId, int $newStateId): void {
-            $this->private_states[$playerId] = $newStateId;
+        final public function setPrivateState(int $playerId, string|int $newStateId): void {
+            $this->private_states[$playerId] = $this->toStateId($newStateId, "setPrivateState");
         }
 
         /**
@@ -1147,12 +1512,13 @@ namespace Bga\GameFramework {
          * @return array the current state information
          */
         final public function state(bool $bSkipStateArgs = false, bool $bOnlyVariableContent = false, bool $bSkipReflexionTimeLoad = false): array {
-            if (array_key_exists($this->current_state, $this->states)) {
-                $state = $this->states[$this->current_state];
-                $state['id'] = $this->current_state;
-                return $state;
+            $state = $this->stateRow();
+            $state['active_player'] = $this->active_player;
+            // production loadStateArgs(): state() re-runs the current state's args method (BGA bug tapestry#202072)
+            if (!$bSkipStateArgs && $this->game !== null && isset($state['args'])) {
+                $state['args'] = $this->game->{$state['args']}();
             }
-            return ['type' => 'activeplayer'];
+            return $state;
         }
 
         /**
@@ -1219,7 +1585,8 @@ namespace Bga\GameFramework {
          * @param string|int|class-string<Bga\GameFramework\States\GameState> $next_state the transition name, or state id, or class name if using Class states
          * @return bool if the call moved to the next state
          */
-        final public function updateMultiactiveOrNextState(string $nextStateIfNone): void {
+        final public function updateMultiactiveOrNextState(callable|string|int $nextStateIfNone): void {
+            $this->nextStateIfNoneActive($nextStateIfNone);
         }
 
         /**
@@ -1240,7 +1607,17 @@ namespace Bga\GameFramework {
          * @return GameState the game state the player is in
          */
         public function getCurrentState(?int $playerId): ?GameState {
-            return null;
+            return GameState::fromArray($this->stateRow($this->getCurrentStateId($playerId)));
+        }
+
+        /**
+         * Returns the current state class instance for a player. If the player is in private parallel state, it means the current private state for this player.
+         *
+         * @param int $playerId the current player id
+         * @return ?States\GameState the game state class instance the player is in
+         */
+        public function getCurrentStateClass(?int $playerId): ?States\GameState {
+            return $this->stateClasses[$this->getCurrentStateId($playerId)] ?? null;
         }
 
         /**
@@ -1259,7 +1636,16 @@ namespace Bga\GameFramework {
          * @return GameState the current main game state (ignoring private states)
          */
         public function getCurrentMainState(): ?GameState {
-            return null;
+            return GameState::fromArray($this->stateRow());
+        }
+
+        /**
+         * Returns the current main state class instance, ignoring private parallel states.
+         *
+         * @return ?States\GameState the current main game state class instance (ignoring private states)
+         */
+        public function getCurrentMainStateClass(): ?States\GameState {
+            return $this->stateClasses[$this->current_state] ?? null;
         }
 
         /**
@@ -1360,21 +1746,32 @@ namespace Bga\GameFramework {
         public bool $not_a_move_notification = false;
         public $bIndependantMultiactiveTable = false;
         var $player_preferences;
-        public $debugLastNotif = null;
-        public array $debugNotifs = [];
 
 
         public function __construct() {
             $this->gamestate = new GamestateMachine();
+            $this->gamestate->game = $this;
             $this->deckFactory = new Components\DeckFactory();
+            $this->counterFactory = new Components\Counters\CounterFactory();
+            $this->globals = new Db\Globals();
             $this->players = [
                 10 => ['player_name' => $this->getActivePlayerName(), 'player_color' => 'ff0000'],
                 12 => ['player_name' => 'player2', 'player_color' => '0000ff']
             ];
             $this->notify = new Notify();
+            $this->userPreferences = new UserPreferences();
+            $this->tableOptions = new TableOptions($this);
             $this->legacy = $this->_createLegacyStub();
             $this->playerScore = $this->_createPlayerCounterStub();
             $this->playerScoreAux = $this->_createPlayerCounterStub();
+            $this->tableStats = new TableStats();
+            $this->playerStats = new PlayerStats($this->tableStats);
+            $this->bga = new class extends Bga {};
+            $this->bga->db = new Db\Db();
+            $this->bga->data = new Data();
+            foreach (['globals', 'notify', 'tableOptions', 'userPreferences', 'tableStats', 'playerStats', 'legacy', 'deckFactory', 'counterFactory', 'playerScore', 'playerScoreAux'] as $name) {
+                $this->bga->$name = $this->$name;
+            }
         }
 
         /**
@@ -1456,10 +1853,15 @@ namespace Bga\GameFramework {
         }
 
         /**
+         * Test-only: what error() logged, instead of echoing it.
+         */
+        public array $_errors = [];
+
+        /**
          * Error message. Appear in production.
          */
         final public function error(string $message): void {
-            echo "$message\n";
+            $this->_errors[] = $message;
         }
 
         /**
@@ -1485,7 +1887,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function DbAffectedRow(): int {
-            return 0;
+            return \BgaTestDb::getAffectedRows();
         }
 
         /**
@@ -1495,7 +1897,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function DbGetLastId(): int {
-            return 0;
+            return \BgaTestDb::getLastInsertId();
         }
 
         public static $query;
@@ -1505,9 +1907,10 @@ namespace Bga\GameFramework {
          *
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
-        final public static function DbQuery(string $sql): null|\mysqli_result|bool {
+        final public static function DbQuery(string $sql): \PDOStatement|true {
             self::$query = $sql;
-            return null;
+            $statement = \BgaTestDb::$db ? \BgaTestDb::query($sql) : null;
+            return $statement?->columnCount() ? $statement : true;
         }
 
         /**
@@ -1522,7 +1925,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function escapeStringForDB(string $string): string {
-            return $string;
+            return \BgaTestDb::$db ? substr(\BgaTestDb::$db->quote($string), 1, -1) : $string;
         }
 
         /**
@@ -1536,7 +1939,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getObjectListFromDB(string $sql, bool $bUniqueValue = false): array {
-            return [];
+            return \BgaTestDb::$db ? \BgaTestDb::getObjectList($sql, $bUniqueValue) : [];
         }
 
         /**
@@ -1546,7 +1949,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getUniqueValueFromDB(string $sql): mixed {
-            return 0;
+            return \BgaTestDb::$db ? \BgaTestDb::getUniqueValue($sql) : 0;
         }
 
         /**
@@ -1566,7 +1969,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getCollectionFromDB(string $sql, bool $bSingleValue = false): array {
-            return [];
+            return \BgaTestDb::$db ? \BgaTestDb::getCollection($sql, $bSingleValue) : [];
         }
 
         /**
@@ -1577,7 +1980,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getNonEmptyCollectionFromDB(string $sql): array {
-            return [];
+            return \BgaTestDb::$db ? \BgaTestDb::getNonEmpty(\BgaTestDb::getCollection($sql, false), $sql) : [];
         }
 
         /**
@@ -1588,7 +1991,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getObjectFromDB(string $sql): ?array {
-            return [];
+            return \BgaTestDb::$db ? \BgaTestDb::getObject($sql) : [];
         }
 
         /**
@@ -1600,7 +2003,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getNonEmptyObjectFromDB(string $sql): array {
-            return [];
+            return \BgaTestDb::$db ? \BgaTestDb::getNonEmpty(\BgaTestDb::getObject($sql), $sql) : [];
         }
 
         /**
@@ -1612,7 +2015,7 @@ namespace Bga\GameFramework {
          * @see https://en.doc.boardgamearena.com/Main_game_logic:_yourgamename.game.php#Accessing_the_database
          */
         final public static function getDoubleKeyCollectionFromDB(string $sql, bool $bSingleValue = false): array {
-            return [];
+            return \BgaTestDb::$db ? \BgaTestDb::getDoubleKeyCollection($sql, $bSingleValue) : [];
         }
 
         // --- Player management ---
@@ -1662,7 +2065,7 @@ namespace Bga\GameFramework {
          *   concede: int,
          * }>
          */
-        function loadPlayersBasicInfos() {
+        function loadPlayersBasicInfos(): array {
             $values = [];
             $no = 1;
             foreach ($this->players as $id => $player) {
@@ -1672,7 +2075,9 @@ namespace Bga\GameFramework {
                     'player_name' => $player['player_name'] ?? "player$id",
                     'player_zombie' => $player['player_zombie'] ?? 0,
                     'player_no' => $player['player_no'] ?? $no,
-                    'player_eliminated' => $player['player_eliminated'] ?? 0
+                    'player_eliminated' => $player['player_eliminated'] ?? 0,
+                    'player_avatar' => $player['player_avatar'] ?? '000000',
+                    'player_beginner' => $player['player_beginner'] ?? null
                 ];
                 $no++;
             }
@@ -1726,8 +2131,36 @@ namespace Bga\GameFramework {
          * @return string the player name
          */
         public function getPlayerNameById(int $player_id): string {
-            $players = self::loadPlayersBasicInfos();
-            return $players[$player_id]['player_name'] ?? "player$player_id";
+            return $this->playerBasicInfo($player_id)['player_name'];
+        }
+
+        private function playerBasicInfo(int $player_id): array {
+            return $this->loadPlayersBasicInfos()[$player_id] ?? throw new SystemException("Player $player_id is not playing here");
+        }
+
+        /**
+         * Get the player name by player no.
+         *
+         * @param int $playerNo the player no
+         * @return string the player name
+         */
+        public function getPlayerNameByNo(int $playerNo): string {
+            return $this->getPlayerNameById($this->getPlayerIdByNo($playerNo));
+        }
+
+        /**
+         * Get the player id by player no.
+         *
+         * @param int $playerNo the player no
+         * @return int the player id
+         */
+        public function getPlayerIdByNo(int $playerNo): int {
+            foreach ($this->loadPlayersBasicInfos() as $id => $player) {
+                if ((int) $player['player_no'] === $playerNo) {
+                    return $id;
+                }
+            }
+            throw new SystemException("Unknown player no $playerNo");
         }
 
         /**
@@ -1737,8 +2170,7 @@ namespace Bga\GameFramework {
          * @return string the player no typed as string
          */
         public function getPlayerNoById(int $player_id): int|string {
-            $players = self::loadPlayersBasicInfos();
-            return $players[$player_id]['player_no'];
+            return $this->playerBasicInfo($player_id)['player_no'];
         }
 
         /**
@@ -1748,8 +2180,7 @@ namespace Bga\GameFramework {
          * @return string the player color
          */
         public function getPlayerColorById(int $player_id): string {
-            $players = self::loadPlayersBasicInfos();
-            return $players[$player_id]['player_color'];
+            return $this->playerBasicInfo($player_id)['player_color'];
         }
 
         /**
@@ -1837,7 +2268,7 @@ namespace Bga\GameFramework {
          * @param bool if a last line should be added to make a loop
          * @return array<int, int>
          */
-        public function createNextPlayerTable(array $players, bool $bLoop = true) {
+        public function createNextPlayerTable(array $players, bool $bLoop = true): array {
             $player_table = [];
             $prev = $first = array_shift($players);
             while (count($players) > 0) {
@@ -1934,13 +2365,7 @@ namespace Bga\GameFramework {
          * @deprecated use $this->bga->notify->all
          */
         function notifyAllPlayers(string $notificationType, string $notificationLog, array $notificationArgs): void {
-            $this->debugLastNotif = [
-                'type' => $notificationType,
-                'log' => $notificationLog,
-                'args' => $notificationArgs,
-                'player_id' => 0
-            ];
-            $this->debugNotifs[] = $this->debugLastNotif;
+            $this->notify->_saveNotification($notificationType, $notificationLog, $notificationArgs);
         }
 
         /**
@@ -1949,19 +2374,16 @@ namespace Bga\GameFramework {
          * @deprecated use $this->bga->notify->player
          */
         function notifyPlayer(int $playerId, string $notificationType, string $notificationLog, array $notificationArgs): void {
-            $this->debugLastNotif = [
-                'type' => $notificationType,
-                'log' => $notificationLog,
-                'args' => $notificationArgs,
-                'player_id' => $playerId
-            ];
-            $this->debugNotifs[] = $this->debugLastNotif;
+            $this->notify->_saveNotification($notificationType, $notificationLog, $notificationArgs, $playerId);
         }
 
         function sendNotifications() {
         }
 
         function doUndoSavePoint() {
+            if (\BgaTestDb::$db) {
+                \BgaTestDb::copyTables("", "zz_savepoint_");
+            }
         }
 
         // --- Actions & state ---
@@ -1975,7 +2397,9 @@ namespace Bga\GameFramework {
          * @return int the new active player id
          */
         public function activeNextPlayer(): int|string {
-            return 0;
+            $next = $this->getPlayerAfter((int) $this->getActivePlayerId());
+            $this->gamestate->changeActivePlayer($next);
+            return $next;
         }
 
         /**
@@ -1986,7 +2410,10 @@ namespace Bga\GameFramework {
          *
          * @return int the new active player id
          */
-        public function activePrevPlayer(): void {
+        public function activePrevPlayer(): int {
+            $prev = $this->getPlayerBefore((int) $this->getActivePlayerId());
+            $this->gamestate->changeActivePlayer($prev);
+            return $prev;
         }
 
         /**
@@ -2014,8 +2441,20 @@ namespace Bga\GameFramework {
 
         // --- Stats ---
 
+        /** Statistic definitions parsed from stats.json(c), keyed by "table" / "player" like the legacy $stats_type. */
         function getStatTypes() {
-            return ['player' => [], 'table' => [],];
+            static $types = null;
+            if ($types === null) {
+                $types = [];
+                foreach (['stats.jsonc', 'stats.json'] as $file) {
+                    if (file_exists($file)) {
+                        $types = self::parseJsoncFile($file);
+                        break;
+                    }
+                }
+                $types += ['player' => [], 'table' => []];
+            }
+            return $types;
         }
 
         /**
@@ -2091,13 +2530,20 @@ namespace Bga\GameFramework {
             return [];
         }
 
+        /** Game option definitions (metadata only) parsed from gameoptions.json(c). */
+        function getGameOptions(): array {
+            foreach (['gameoptions.jsonc', 'gameoptions.json'] as $file) {
+                if (file_exists($file)) {
+                    return self::parseJsoncFile($file);
+                }
+            }
+            return [];
+        }
+
         function getTablePreferences(): array {
-            if (file_exists('./gamepreferences.json')) {
-                $raw = file_get_contents('./gamepreferences.json');
-                try {
-                    return json_decode($raw, true);
-                } catch (\Exception $e) {
-                    return [];
+            foreach (['gamepreferences.jsonc', 'gamepreferences.json'] as $file) {
+                if (file_exists($file)) {
+                    return self::parseJsoncFile($file);
                 }
             }
             $game_preferences = [];
@@ -2163,6 +2609,9 @@ namespace Bga\GameFramework {
          * Use DBPREFIX_<table_name> for all tables in the $sql parameter.
          */
         function applyDbUpgradeToAllDB(string $sql): void {
+            if (\BgaTestDb::$db) {
+                \BgaTestDb::applyToAllPrefixes($sql);
+            }
         }
 
         /**
@@ -2197,12 +2646,65 @@ namespace Bga\GameFramework {
          * @see gameinfos.inc.php
          */
         function getGameinfos(): array {
+            if (file_exists('gameinfos.jsonc')) {
+                return self::parseJsoncFile('gameinfos.jsonc');
+            }
             unset($gameinfos);
             require('gameinfos.inc.php');
             if (isset($gameinfos)) {
                 return $gameinfos;
             }
             throw new \feException("gameinfos.inp.php suppose to define \$gameinfos variable");
+        }
+
+        static function parseJsoncFile(string $path): array {
+            $data = json_decode(self::_stripJsonc(file_get_contents($path)), true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw new \feException("Failed to parse $path: " . json_last_error_msg());
+            }
+            return $data;
+        }
+
+        /** Turn JSONC (JSON with // and /* *\/ comments and trailing commas) into JSON; php has no native parser. */
+        static function _stripJsonc(string $raw): string {
+            $out = "";
+            $len = strlen($raw);
+            $inString = false;
+            for ($i = 0; $i < $len; $i++) {
+                $c = $raw[$i];
+                $next = $i + 1 < $len ? $raw[$i + 1] : "";
+                if ($inString) {
+                    $out .= $c;
+                    if ($c === "\\") {
+                        $out .= $next;
+                        $i++;
+                    } elseif ($c === '"') {
+                        $inString = false;
+                    }
+                    continue;
+                }
+                if ($c === '"') {
+                    $inString = true;
+                    $out .= $c;
+                } elseif ($c === "/" && $next === "/") {
+                    while ($i < $len && $raw[$i] !== "\n") {
+                        $i++;
+                    }
+                    $out .= "\n";
+                } elseif ($c === "/" && $next === "*") {
+                    $i += 2;
+                    while ($i + 1 < $len && !($raw[$i] === "*" && $raw[$i + 1] === "/")) {
+                        $i++;
+                    }
+                    $i++;
+                } elseif ($c === "}" || $c === "]") {
+                    $trimmed = rtrim($out);
+                    $out = (str_ends_with($trimmed, ",") ? substr($trimmed, 0, -1) : $out) . $c;
+                } else {
+                    $out .= $c;
+                }
+            }
+            return $out;
         }
 
         /**
@@ -2229,10 +2731,12 @@ namespace Bga\GameFramework {
         }
 
         /**
-         * Returns an index of the selected language as defined in gameinfos.inc.php.
+         * Returns an index of the selected language as defined in gameinfos.
+         *
+         * @deprecated use $this->bga->tableOptions->getGameLanguage()
          */
-        public function getGameLanguage(): string {
-            return '';
+        public function getGameLanguage(): int {
+            return 0;
         }
 
         /**
@@ -2346,6 +2850,9 @@ namespace Bga\GameFramework {
          * Restore the situation previously saved as an "Undo save point".
          */
         function undoRestorePoint(): void {
+            if (\BgaTestDb::$db) {
+                \BgaTestDb::copyTables("zz_savepoint_", "");
+            }
         }
 
         /**
@@ -2462,6 +2969,135 @@ namespace Bga\GameFramework {
 // Bga\GameFramework\Db
 // ============================================================================
 namespace Bga\GameFramework\Db {
+    use Bga\GameFramework\SystemException;
+    use Bga\GameFramework\Table;
+
+    /**
+     * Query game-owned tables using SQL with bound values. Read methods accept SELECT statements.
+     * The framework manages the request transaction. Queries using FOR UPDATE are rejected.
+     *
+     * Queries cannot access these framework tables: `gamelog`, `global`, `player`,
+     * `playermultiactive`, `replaysavepoint`, and `stats`. This also applies to any
+     * table name starting with `bga_`, `zz_savepoint_`, or `zz_replay`.
+     * These checks are case-insensitive. Use the framework APIs to access that data.
+     */
+    class Db {
+        private const FRAMEWORK_TABLE = '/(?:\b(?:FROM|JOIN|INTO)|(?<!KEY )\bUPDATE)\s+`?(?:(?:gamelog|global|player|playermultiactive|replaysavepoint|stats)\b|bga_|zz_savepoint_|zz_replay)/i';
+
+        private function checkQuery(string $sql, string $verbs): void {
+            if (!preg_match("/^\s*(?:$verbs)\b/i", $sql)) {
+                throw new SystemException("Expected $verbs: $sql");
+            }
+            if (preg_match('/\bFOR\s+UPDATE\b/i', $sql)) {
+                throw new SystemException("FOR UPDATE is not allowed: $sql");
+            }
+            if (preg_match(self::FRAMEWORK_TABLE, $sql)) {
+                throw new SystemException("Framework tables are not allowed: $sql");
+            }
+            Table::$query = $sql;
+        }
+
+        private function getRows(string $sql, array $params, ?int $columns = null): array {
+            $this->checkQuery($sql, 'SELECT');
+            if (!\BgaTestDb::$db) {
+                return [];
+            }
+            $statement = \BgaTestDb::query($sql, $params);
+            if ($columns && $statement->columnCount() !== $columns) {
+                throw new SystemException("Expected $columns column(s): $sql");
+            }
+            return $statement->fetchAll(\PDO::FETCH_ASSOC);
+        }
+
+        /**
+         * Execute an INSERT, UPDATE, DELETE, or REPLACE on game-owned tables.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params Zero-indexed values for ? placeholders or a map of named placeholders to values.
+         */
+        public function execute(string $sql, array $params = []): void {
+            $this->checkQuery($sql, 'INSERT|UPDATE|DELETE|REPLACE');
+            if (\BgaTestDb::$db) {
+                \BgaTestDb::query($sql, $params);
+            }
+        }
+
+        /**
+         * Return a single value, or null if the value or row is missing.
+         * The query must select one column and return at most one row.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params Zero-indexed values for ? placeholders or a map of named placeholders to values.
+         */
+        public function getValue(string $sql, array $params = []): ?string {
+            $row = \BgaTestDb::getOnlyRow($this->getRows($sql, $params, 1), $sql);
+            return $row ? reset($row) : null;
+        }
+
+        /**
+         * Return all rows as a list of associative arrays.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params
+         * @return list<array<array-key, string|null>>
+         */
+        public function getObjectList(string $sql, array $params = []): array {
+            return $this->getRows($sql, $params);
+        }
+
+        /**
+         * Return a list of values from a one-column result.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params
+         * @return list<string|null>
+         */
+        public function getSingleValueList(string $sql, array $params = []): array {
+            return array_map(fn($row) => reset($row), $this->getRows($sql, $params, 1));
+        }
+
+        /**
+         * Return a single row as an associative array, or null if no row matches.
+         * The query must return at most one row.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params
+         * @return array<array-key, string|null>|null
+         */
+        public function getObject(string $sql, array $params = []): ?array {
+            return \BgaTestDb::getOnlyRow($this->getRows($sql, $params), $sql);
+        }
+
+        /**
+         * Return associative rows keyed by the first selected column.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params
+         * @return array<array-key, array<array-key, string|null>>
+         */
+        public function getCollection(string $sql, array $params = []): array {
+            return $this->keyByFirstColumn($this->getRows($sql, $params));
+        }
+
+        private function keyByFirstColumn(array $rows): array {
+            return array_combine(array_map(fn($row) => reset($row), $rows), $rows);
+        }
+
+        /**
+         * Select exactly two columns and return a map from the first to the second.
+         *
+         * @param array<int|string, bool|float|int|string|null> $params
+         * @return array<array-key, string|null>
+         */
+        public function getSingleValueCollection(string $sql, array $params = []): array {
+            return array_map(fn($row) => end($row), $this->keyByFirstColumn($this->getRows($sql, $params, 2)));
+        }
+
+        /** Return the generated insert ID, or throw if it does not fit in a PHP integer. */
+        public function getLastInsertId(): int {
+            return \BgaTestDb::getLastInsertId();
+        }
+
+        /** Return the number of rows affected by the last operation. */
+        public function getNumAffectedRows(): int {
+            return \BgaTestDb::getAffectedRows();
+        }
+    }
+
     class Globals {
         private array $data = [];
 
@@ -2547,6 +3183,12 @@ namespace Bga\GameFramework\Components {
 // ============================================================================
 namespace Bga\GameFramework\Components\Counters {
 
+    enum CounterVisibility: string {
+        case VISIBLE = 'visible';
+        case SELF = 'self';
+        case HIDDEN = 'hidden';
+    }
+
     /**
      * Factory to create counters.
      */
@@ -2557,10 +3199,22 @@ namespace Bga\GameFramework\Components\Counters {
          * @param string $name the name of the counter, used to link it to the JS counter
          * @param ?int $min the minimum value of the counter (null = no minimum)
          * @param ?int $max the maximum value of the counter (null = no maximum)
+         * @param CounterVisibility|(callable(): CounterVisibility) $visibility the value or a zero-argument callback evaluated on each visibility check
+         * @param bool $useNo use player no instead of player id
+         * @param bool $strict set if the player no or id passed as a function param should be validated
          * @return PlayerCounter a new PlayerCounter object
          */
-        public function createPlayerCounter(string $name, ?int $min = 0, ?int $max = null): PlayerCounter {
-            return new class extends PlayerCounter {};
+        public function createPlayerCounter(
+            string $name,
+            ?int $min = 0,
+            ?int $max = null,
+            CounterVisibility|callable $visibility = CounterVisibility::VISIBLE,
+            bool $useNo = false,
+            ?bool $strict = null,
+        ): PlayerCounter {
+            $counter = new class extends PlayerCounter {};
+            $counter->setVisibility($visibility);
+            return $counter;
         }
 
         /**
@@ -2576,10 +3230,10 @@ namespace Bga\GameFramework\Components\Counters {
         }
     }
 
-    abstract class OutOfRangeCounterException extends \BgaSystemException {
+    abstract class OutOfRangeCounterException extends \Bga\GameFramework\SystemException {
     }
 
-    abstract class UnknownPlayerException extends \BgaSystemException {
+    abstract class UnknownPlayerException extends \Bga\GameFramework\SystemException {
     }
 
     /**
@@ -2587,14 +3241,63 @@ namespace Bga\GameFramework\Components\Counters {
      */
     abstract class PlayerCounter {
         private array $values = [];
+        /** @var CounterVisibility|callable */
+        private $visibility = CounterVisibility::VISIBLE;
+
+        private function _getVisibility(): CounterVisibility {
+            return $this->visibility instanceof CounterVisibility ? $this->visibility : ($this->visibility)();
+        }
+
+        /**
+         * Return if the counter is visible by anyone.
+         */
+        public function isVisible(): bool {
+            return $this->_getVisibility() === CounterVisibility::VISIBLE;
+        }
+
+        /**
+         * Return if the counter is invisible.
+         */
+        public function isHidden(): bool {
+            return $this->_getVisibility() === CounterVisibility::HIDDEN;
+        }
+
+        /**
+         * Return if the counter is visible by the current player only.
+         */
+        public function isSelf(): bool {
+            return $this->_getVisibility() === CounterVisibility::SELF;
+        }
+
+        /**
+         * Set the counter visibility.
+         *
+         * @param CounterVisibility|(callable(): CounterVisibility) $visibility the value or a zero-argument callback evaluated on each visibility check
+         */
+        public function setVisibility(CounterVisibility|callable $visibility): void {
+            $this->visibility = $visibility;
+        }
+
+        /**
+         * Tell if the counter input will be player no (true) or player id (false)
+         */
+        public function setUseNo(bool $useNo): void {
+        }
+
+        /**
+         * Tell if the counter input will be validated. If true, the counter will trigger an exception if the no or id doesn't exist in the game.
+         */
+        public function setStrict(bool $strict): void {
+        }
 
         /**
          * Initialize the DB elements. Must be called during game `setupNewGame`.
          *
+         * @param array $playerIdsOrNos the player ids (or player no if you set useNo: true)
          * @param int $initialValue, if different than 0
          */
-        public function initDb(array $playerIds, int $initialValue = 0) {
-            foreach ($playerIds as $id) {
+        public function initDb(array $playerIdsOrNos, int $initialValue = 0): void {
+            foreach ($playerIdsOrNos as $id) {
                 $this->values[$id] = $initialValue;
             }
         }
@@ -2602,26 +3305,26 @@ namespace Bga\GameFramework\Components\Counters {
         /**
          * Returns the current value of the counter.
          *
-         * @param int $playerId the player id
+         * @param int $playerIdOrNo the player id (or no if useNo: true)
          * @return int the value
          * @throws UnknownPlayerException if $playerId is not in the player ids initialized by initDb
          */
-        public function get(int $playerId): int {
-            return $this->values[$playerId] ?? 0;
+        public function get(int $playerIdOrNo): int {
+            return $this->values[$playerIdOrNo] ?? 0;
         }
 
         /**
          * Set the value of the counter, and send a notif to update the value on the front side.
          *
-         * @param int $playerId the player id
+         * @param int $playerIdOrNo the player id (or no if useNo: true)
          * @param int $value the new value
          * @param ?NotificationMessage $message the notif to send to the front, with a message and optional args. Empty message for no log, null for no notif at all (the front will not be updated).
          * @return int the new value
          * @throws OutOfRangeCounterException if the value is outside the min/max
          * @throws UnknownPlayerException if $playerId is not in the player ids initialized by initDb
          */
-        public function set(int $playerId, int $value, ?\Bga\GameFramework\NotificationMessage $message = new \Bga\GameFramework\NotificationMessage()): int {
-            $this->values[$playerId] = $value;
+        public function set(int $playerIdOrNo, int $value, ?\Bga\GameFramework\NotificationMessage $message = new \Bga\GameFramework\NotificationMessage()): int {
+            $this->values[$playerIdOrNo] = $value;
             return $value;
         }
 
@@ -2630,16 +3333,16 @@ namespace Bga\GameFramework\Components\Counters {
          *
          * Note: if the inc is 0, no notif will be sent.
          *
-         * @param int $playerId the player id
+         * @param int $playerIdOrNo the player id (or no if useNo: true)
          * @param int $inc the value to add to the current value
          * @param ?NotificationMessage $message the notif to send to the front, with a message and optional args. Empty message for no log, null for no notif at all (the front will not be updated).
          * @return int the new value
          * @throws OutOfRangeCounterException if the value is outside the min/max
          * @throws UnknownPlayerException if $playerId is not in the player ids initialized by initDb
          */
-        public function inc(int $playerId, int $inc, ?\Bga\GameFramework\NotificationMessage $message = new \Bga\GameFramework\NotificationMessage()): int {
-            $this->values[$playerId] = ($this->values[$playerId] ?? 0) + $inc;
-            return $this->values[$playerId];
+        public function inc(int $playerIdOrNo, int $inc, ?\Bga\GameFramework\NotificationMessage $message = new \Bga\GameFramework\NotificationMessage()): int {
+            $this->values[$playerIdOrNo] = ($this->values[$playerIdOrNo] ?? 0) + $inc;
+            return $this->values[$playerIdOrNo];
         }
 
         /**
@@ -2690,8 +3393,9 @@ namespace Bga\GameFramework\Components\Counters {
          *
          * @param array $result the object to update.
          * @param ?string $fieldName the field name to set in $result["players"], if different than the counter name.
+         * @param ?int $currentPlayerId the current player id, needed if the counter has self visibility
          */
-        public function fillResult(array &$result, ?string $fieldName = null) {
+        public function fillResult(array &$result, ?string $fieldName = null, ?int $currentPlayerId = null) {
         }
     }
 
@@ -2781,6 +3485,8 @@ namespace Bga\GameFramework\Helpers {
 // Bga\GameFramework\GameResult
 // ============================================================================
 namespace Bga\GameFramework\GameResult {
+    use Bga\GameFramework\SystemException;
+
     class Player {
         public function __construct(
             public int $id,
@@ -2794,14 +3500,26 @@ namespace Bga\GameFramework\GameResult {
          * @return Player
          */
         public static function fromPlayerDb(array $playerDb): self {
-            return new self(0, '');
+            // No defaults: the real framework reads these keys directly, so a loadPlayersBasicInfos row (no scores) must fail loudly
+            foreach (['player_id', 'player_name', 'player_color', 'player_score', 'player_score_aux'] as $key) {
+                if (!array_key_exists($key, $playerDb)) {
+                    throw new SystemException("fromPlayerDb: missing $key");
+                }
+            }
+            return new self(
+                (int) $playerDb['player_id'],
+                (string) $playerDb['player_name'],
+                (string) $playerDb['player_color'],
+                (int) $playerDb['player_score'],
+                (int) $playerDb['player_score_aux'],
+            );
         }
 
         /**
-         * @return Player[]
+         * @return Player[] Keyed by player_id, like the db rows it is built from (NOT reindexed 0..n).
          */
         public static function fromPlayersDb(array $playersDb): array {
-            return [];
+            return array_map(static fn(array $row) => self::fromPlayerDb($row), $playersDb);
         }
     }
 
@@ -2809,16 +3527,50 @@ namespace Bga\GameFramework\GameResult {
         /**
          * Score all players separately (no-team game).
          *
-         * @param Player[] $players The players at this table. Currently, real players only.
+         * @param array<int, Player|int|null>|null $players The players or their IDs.
          * @param bool $reverseScore Whether negative scores should be rewarded
          * @param bool $reverseScoreAux Whether auxiliary score ordering is reversed
          *
          * @return self
          */
         public static function individualRanking(
-            array $players,
+            ?array $players = null,
             bool $reverseScore = false,
             bool $reverseScoreAux = false,
+        ) {
+            return new self();
+        }
+
+        /**
+         * Build a solo game result (internally treated as a cooperative result).
+         *
+         * @param Player|int|null $player The player or player ID at this table. Null finds the only player.
+         * @param int $score The solo score. For display only, the outcome is decided by $win.
+         * @param bool $win indicates if the coop game is won or lost
+         *
+         * @return self
+         */
+        public static function solo(
+            Player|int|null $player = null,
+            int $score = 0,
+            bool $win = true,
+        ) {
+            return new self();
+        }
+
+        /**
+         * Build a cooperative result with a single team representing all players.
+         *
+         * @param array<int, Player|int|null>|null $players The players or their IDs. Null uses all players.
+         * @param int $score The team score. For display only, the outcome is decided by $win.
+         * @param bool $win indicates if the coop game is won or lost
+         *
+         * @return self
+         */
+        public static function coop(
+            ?array $players = null,
+            int $score = 0,
+            bool $win = true,
         ) {
             return new self();
         }
@@ -2829,6 +3581,8 @@ namespace Bga\GameFramework\GameResult {
 // Global namespace
 // ============================================================================
 namespace {
+
+    require_once __DIR__ . "/BgaTestDb.php";
 
     if (!defined('APP_GAMEMODULE_PATH')) {
         define('APP_GAMEMODULE_PATH', '');
@@ -2875,43 +3629,47 @@ namespace {
 
         static public function DbQuery($sql, $specific_db = null, $bMulti = false) {
             APP_DbObject::$query = $sql;
+            return \Bga\GameFramework\Table::DbQuery($sql);
         }
 
         static public function getUniqueValueFromDB($sql, $low_priority_select = false) {
-            return 0;
+            return \Bga\GameFramework\Table::getUniqueValueFromDB($sql);
         }
 
         static public function getCollectionFromDB($sql, $bSingleValue = false, $low_priority_select = false) {
-            return [];
+            return \Bga\GameFramework\Table::getCollectionFromDB($sql, $bSingleValue);
         }
 
         function getNonEmptyCollectionFromDB($sql) {
-            return [];
+            return \Bga\GameFramework\Table::getNonEmptyCollectionFromDB($sql);
         }
 
         function getObjectFromDB($sql) {
-            return [];
+            return \Bga\GameFramework\Table::getObjectFromDB($sql);
         }
 
         function getNonEmptyObjectFromDB($sql) {
-            return [];
+            return \Bga\GameFramework\Table::getNonEmptyObjectFromDB($sql);
         }
 
         function getObjectListFromDB($query, $single = false) {
-            return [];
+            return \Bga\GameFramework\Table::getObjectListFromDB($query, $single);
         }
 
         function getDoubleKeyCollectionFromDB($sql, $bSingleValue = false) {
-            return [];
+            return \Bga\GameFramework\Table::getDoubleKeyCollectionFromDB($sql, $bSingleValue);
         }
 
         function DbGetLastId() {
+            return \Bga\GameFramework\Table::DbGetLastId();
         }
 
         function DbAffectedRow() {
+            return \Bga\GameFramework\Table::DbAffectedRow();
         }
 
         function escapeStringForDB($string) {
+            return \Bga\GameFramework\Table::escapeStringForDB($string);
         }
     }
 
@@ -2999,6 +3757,9 @@ namespace {
         var $autoreshuffle_trigger = null;
         var $autoreshuffle_custom = [];
 
+        private array $cards = [];
+        private int $nextId = 1;
+
         function __construct() {
             $this->table = 'card';
         }
@@ -3007,7 +3768,7 @@ namespace {
          * Set the databasetable name.
          * MUST be called before any other method.
          */
-        function init(string $table): void {
+        function init(string $table) {
             $this->table = $table;
         }
 
@@ -3024,23 +3785,69 @@ namespace {
          * If location_arg is not specified, cards are placed at location extreme position
          */
         function createCards(array $cards, string $location = 'deck', ?int $location_arg = null) {
+            $this->checkLocation($location);
+            $autoArg = $location_arg === null;
+            $pos = $autoArg ? $this->getExtremePosition(true, $location) + 1 : $location_arg;
+            foreach ($cards as $row) {
+                $type = $row['type'] ?? '';
+                $type_arg = (int) ($row['type_arg'] ?? 0);
+                $nbr = (int) ($row['nbr'] ?? 1);
+                for ($i = 0; $i < $nbr; $i++) {
+                    $id = $this->nextId++;
+                    $this->cards[$id] = [
+                        'id' => $id,
+                        'type' => $type,
+                        'type_arg' => $type_arg,
+                        'location' => $location,
+                        'location_arg' => (int) $pos,
+                    ];
+                    if ($autoArg) {
+                        $pos++;
+                    }
+                }
+            }
         }
 
         /**
          * Get position of extreme cards (top or back) on the specific location.
          */
         function getExtremePosition(bool $getMax, string $location): int {
-            return 0;
+            $this->checkLocation($location);
+            $positions = [];
+            foreach ($this->cards as $c) {
+                if ($c['location'] === $location) {
+                    $positions[] = (int) $c['location_arg'];
+                }
+            }
+            if (empty($positions)) {
+                return 0;
+            }
+            return $getMax ? max($positions) : min($positions);
         }
 
         /**
          * Shuffle cards of a specified location.
          */
         function shuffle(string $location) {
+            $this->checkLocation($location);
+            $ids = [];
+            foreach ($this->cards as $id => $c) {
+                if ($c['location'] === $location) {
+                    $ids[] = $id;
+                }
+            }
+            $order = range(0, count($ids) - 1);
+            if (count($order) > 0) {
+                \shuffle($order);
+            }
+            foreach ($ids as $i => $id) {
+                $this->cards[$id]['location_arg'] = $order[$i];
+            }
         }
 
         function deleteAll() {
-            self::DbQuery("DELETE FROM " . $this->table);
+            $this->cards = [];
+            $this->nextId = 1;
         }
 
         /**
@@ -3048,7 +3855,7 @@ namespace {
          * Return card infos or null if no card in the specified location.
          */
         function pickCard(string $location, int $player_id): ?array {
-            return self::pickCardForLocation($location, "hand", $player_id);
+            return $this->pickCardForLocation($location, "hand", $player_id);
         }
 
         /**
@@ -3056,7 +3863,7 @@ namespace {
          * Return card infos (array) or null if no card in the specified location.
          */
         function pickCards(int $nbr, string $location, int $player_id): ?array {
-            return self::pickCardsForLocation($nbr, $location, "hand", $player_id);
+            return $this->pickCardsForLocation($nbr, $location, "hand", $player_id);
         }
 
         /**
@@ -3064,52 +3871,101 @@ namespace {
          * Return card infos or null if no card in the specified location.
          */
         function pickCardForLocation(string $from_location, string $to_location, int $location_arg = 0): ?array {
-            return null;
+            $picked = $this->pickCardsForLocation(1, $from_location, $to_location, $location_arg);
+            if (empty($picked)) {
+                return null;
+            }
+            return reset($picked);
         }
 
         /**
          * Pick the first "$nbr" cards on top of specified deck and place it in target location.
          * Return cards infos or void array if no card in the specified location.
+         * Returns a list, not keyed by card id.
          */
         function pickCardsForLocation(int $nbr, string $from_location, string $to_location, int $location_arg = 0, bool $no_deck_reform = false): ?array {
-            self::checkLocation($from_location);
-            return [];
+            $this->checkLocation($from_location);
+            $this->checkLocation($to_location);
+            $picked = [];
+            $remaining = $nbr;
+            $top = $this->getCardsOnTop($remaining, $from_location);
+            foreach ($top as $card) {
+                $this->moveCard((int) $card['id'], $to_location, $location_arg);
+                $picked[] = $this->cards[(int) $card['id']];
+                $remaining--;
+            }
+            if ($remaining > 0 && $this->autoreshuffle && !$no_deck_reform && isset($this->autoreshuffle_custom[$from_location])) {
+                $this->reformDeckFromDiscard($from_location);
+                if (is_array($this->autoreshuffle_trigger) && isset($this->autoreshuffle_trigger['obj'], $this->autoreshuffle_trigger['method'])) {
+                    $obj = $this->autoreshuffle_trigger['obj'];
+                    $method = $this->autoreshuffle_trigger['method'];
+                    $obj->$method();
+                }
+                $more = $this->getCardsOnTop($remaining, $from_location);
+                foreach ($more as $card) {
+                    $this->moveCard((int) $card['id'], $to_location, $location_arg);
+                    $picked[] = $this->cards[(int) $card['id']];
+                }
+            }
+            return $picked;
         }
 
         /**
          * Return card on top of this location.
          */
         function getCardOnTop(string $location): ?array {
-            self::checkLocation($location);
-            return null;
+            $this->checkLocation($location);
+            $top = $this->getCardsOnTop(1, $location);
+            if (empty($top)) {
+                return null;
+            }
+            return reset($top);
         }
 
         /**
          * Return "$nbr" cards on top of this location.
          */
         function getCardsOnTop(int $nbr, string $location): ?array {
-            self::checkLocation($location);
-            return [];
+            $this->checkLocation($location);
+            $rows = [];
+            foreach ($this->cards as $c) {
+                if ($c['location'] === $location) {
+                    $rows[] = $c;
+                }
+            }
+            usort($rows, fn($a, $b) => $b['location_arg'] <=> $a['location_arg']);
+            return array_slice($rows, 0, $nbr);
         }
 
         function reformDeckFromDiscard($from_location = 'deck') {
-            self::checkLocation($from_location);
+            $this->checkLocation($from_location);
+            $discard = $this->autoreshuffle_custom[$from_location] ?? 'discard';
+            $this->moveAllCardsInLocation($discard, $from_location);
+            $this->shuffle($from_location);
         }
 
         /**
          * Move a card to specific location.
          */
         function moveCard(int $card_id, string $location, int $location_arg = 0): void {
-            self::checkLocation($location);
-            self::checkLocationArg($location_arg);
+            $this->checkLocation($location);
+            $this->checkLocationArg($location_arg);
+            if (!isset($this->cards[$card_id])) {
+                return;
+            }
+            $this->cards[$card_id]['location'] = $location;
+            $this->cards[$card_id]['location_arg'] = $location_arg;
         }
 
         /**
          * Move cards to specific location.
          */
         function moveCards(array $cards, string $location, int $location_arg = 0): void {
-            self::checkLocation($location);
-            self::checkLocationArg($location_arg);
+            $this->checkLocation($location);
+            $this->checkLocationArg($location_arg);
+            foreach ($cards as $id) {
+                $this->moveCard((int) $id, $location, $location_arg);
+            }
         }
 
         /**
@@ -3117,19 +3973,28 @@ namespace {
          * all cards after location_arg in order to insert new card at this precise location.
          */
         function insertCard(int $card_id, string $location, int $location_arg): void {
-            self::checkLocation($location);
-            self::checkLocationArg($location_arg);
+            $this->checkLocation($location);
+            $this->checkLocationArg($location_arg);
+            foreach ($this->cards as $id => $c) {
+                if ($id === $card_id) {
+                    continue;
+                }
+                if ($c['location'] === $location && (int) $c['location_arg'] >= $location_arg) {
+                    $this->cards[$id]['location_arg'] = (int) $c['location_arg'] + 1;
+                }
+            }
+            $this->moveCard($card_id, $location, $location_arg);
         }
 
         /**
          * Move a card on top or at bottom of given "pile" type location. (Lower numbers: bottom of the deck. Higher numbers: top of the deck.)
          */
         function insertCardOnExtremePosition(int $card_id, string $location, bool $bOnTop): void {
-            $extreme_pos = self::getExtremePosition($bOnTop, $location);
+            $extreme_pos = $this->getExtremePosition($bOnTop, $location);
             if ($bOnTop)
-                self::insertCard($card_id, $location, $extreme_pos + 1);
+                $this->insertCard($card_id, $location, $extreme_pos + 1);
             else
-                self::insertCard($card_id, $location, $extreme_pos - 1);
+                $this->insertCard($card_id, $location, $extreme_pos - 1);
         }
 
         /**
@@ -3139,8 +4004,18 @@ namespace {
          */
         function moveAllCardsInLocation(?string $from_location, ?string $to_location, ?int $from_location_arg = null, int $to_location_arg = 0): void {
             if ($from_location != null)
-                self::checkLocation($from_location);
-            self::checkLocation($to_location);
+                $this->checkLocation($from_location);
+            $this->checkLocation($to_location);
+            foreach ($this->cards as $id => $c) {
+                if ($from_location !== null && $c['location'] !== $from_location) {
+                    continue;
+                }
+                if ($from_location_arg !== null && (int) $c['location_arg'] !== $from_location_arg) {
+                    continue;
+                }
+                $this->cards[$id]['location'] = $to_location;
+                $this->cards[$id]['location_arg'] = $to_location_arg;
+            }
         }
 
         /**
@@ -3148,8 +4023,13 @@ namespace {
          * location arg stays with the same value
          */
         function moveAllCardsInLocationKeepOrder(string $from_location, string $to_location): void {
-            self::checkLocation($from_location);
-            self::checkLocation($to_location);
+            $this->checkLocation($from_location);
+            $this->checkLocation($to_location);
+            foreach ($this->cards as $id => $c) {
+                if ($c['location'] === $from_location) {
+                    $this->cards[$id]['location'] = $to_location;
+                }
+            }
         }
 
         /**
@@ -3157,7 +4037,45 @@ namespace {
          * note: if "order by" is used, result object is NOT indexed by card ids
          */
         function getCardsInLocation(string|array $location, ?int $location_arg = null, ?string $order_by = null): array {
-            return [];
+            $locations = is_array($location) ? $location : [$location];
+            foreach ($locations as $loc) {
+                $this->checkLocation($loc);
+            }
+            $matches = [];
+            foreach ($this->cards as $id => $c) {
+                if (!in_array($c['location'], $locations, true)) {
+                    continue;
+                }
+                if ($location_arg !== null && (int) $c['location_arg'] !== $location_arg) {
+                    continue;
+                }
+                $matches[$id] = $c;
+            }
+            if ($order_by === null) {
+                return $matches;
+            }
+            $field = $this->resolveOrderByField($order_by);
+            $ordered = array_values($matches);
+            usort($ordered, fn($a, $b) => $a[$field] <=> $b[$field]);
+            return $ordered;
+        }
+
+        private function resolveOrderByField(string $order_by): string {
+            $map = [
+                'location_arg' => 'location_arg',
+                'card_location_arg' => 'location_arg',
+                'card_type' => 'type',
+                'type' => 'type',
+                'card_type_arg' => 'type_arg',
+                'type_arg' => 'type_arg',
+                'card_id' => 'id',
+                'id' => 'id',
+            ];
+            $key = strtolower(trim($order_by));
+            if (!isset($map[$key])) {
+                throw new feException("unsupported order_by: $order_by");
+            }
+            return $map[$key];
         }
 
         /**
@@ -3165,80 +4083,152 @@ namespace {
          * Note: This is an alias for: getCardsInLocation( "hand", $player_id )
          */
         function getPlayerHand(int $player_id): array {
-            return [];
+            return $this->getCardsInLocation('hand', $player_id);
         }
 
         /**
          * Get specific card infos
          */
         function getCard(int $card_id): ?array {
-            $sql = "SELECT card_id id, card_type type, card_type_arg type_arg, card_location location, card_location_arg location_arg ";
-            $sql .= "FROM " . $this->table;
-            $sql .= " WHERE card_id='$card_id' ";
-            $dbres = self::DbQuery($sql);
-            return mysql_fetch_assoc($dbres);
+            return $this->cards[$card_id] ?? null;
         }
 
         /**
          * Get specific cards infos
          */
         function getCards(array $cards_array): array {
-            return [];
+            $result = [];
+            foreach ($cards_array as $id) {
+                $id = (int) $id;
+                if (isset($this->cards[$id])) {
+                    $result[$id] = $this->cards[$id];
+                }
+            }
+            return $result;
         }
 
         /**
          * Get cards from their IDs (same as getCards), but with a location specified. Raises an exception if the cards are not in the specified location.
          */
         function getCardsFromLocation(array $cards_array, string $location, ?int $location_arg = null): array {
-            return [];
+            $this->checkLocation($location);
+            $result = [];
+            foreach ($cards_array as $id) {
+                $id = (int) $id;
+                if (!isset($this->cards[$id])) {
+                    throw new feException("card $id not found");
+                }
+                $c = $this->cards[$id];
+                if ($c['location'] !== $location) {
+                    throw new feException("card $id not in location $location");
+                }
+                if ($location_arg !== null && (int) $c['location_arg'] !== $location_arg) {
+                    throw new feException("card $id not at location_arg $location_arg");
+                }
+                $result[$id] = $c;
+            }
+            return $result;
         }
 
         /**
          * Get card of a specific type.
          */
         function getCardsOfType(mixed $type, ?int $type_arg = null): array {
-            return [];
+            $result = [];
+            foreach ($this->cards as $id => $c) {
+                if ((string) $c['type'] !== (string) $type) {
+                    continue;
+                }
+                if ($type_arg !== null && (int) $c['type_arg'] !== $type_arg) {
+                    continue;
+                }
+                $result[$id] = $c;
+            }
+            return $result;
         }
 
         /**
          * Get cards of a specific type in a specific location.
          */
         function getCardsOfTypeInLocation(mixed $type, ?int $type_arg, string $location, ?int $location_arg = null): array {
-            return [];
+            $this->checkLocation($location);
+            $result = [];
+            foreach ($this->cards as $id => $c) {
+                if ((string) $c['type'] !== (string) $type) {
+                    continue;
+                }
+                if ($type_arg !== null && (int) $c['type_arg'] !== $type_arg) {
+                    continue;
+                }
+                if ($c['location'] !== $location) {
+                    continue;
+                }
+                if ($location_arg !== null && (int) $c['location_arg'] !== $location_arg) {
+                    continue;
+                }
+                $result[$id] = $c;
+            }
+            return $result;
         }
 
         /**
          * Move a card to discard pile.
          */
         function playCard(int $card_id): void {
+            $this->insertCardOnExtremePosition($card_id, 'discard', true);
         }
 
         /**
          * Return the number of cards in specified location.
          */
         function countCardInLocation(string $location, ?int $location_arg = null): int|string {
-            return '0';
+            return $this->countCardsInLocation($location, $location_arg);
         }
 
         /**
          * Return the number of cards in specified location.
          */
         function countCardsInLocation(string $location, ?int $location_arg = null): int|string {
-            return '0';
+            $this->checkLocation($location);
+            $n = 0;
+            foreach ($this->cards as $c) {
+                if ($c['location'] !== $location) {
+                    continue;
+                }
+                if ($location_arg !== null && (int) $c['location_arg'] !== $location_arg) {
+                    continue;
+                }
+                $n++;
+            }
+            return $n;
         }
 
         /**
          * Return an array "location" => number of cards.
          */
         function countCardsInLocations(): array {
-            return [];
+            $result = [];
+            foreach ($this->cards as $c) {
+                $loc = $c['location'];
+                $result[$loc] = ($result[$loc] ?? 0) + 1;
+            }
+            return $result;
         }
 
         /**
          * Return an array "location_arg" => number of cards (for this location).
          */
         function countCardsByLocationArgs(string $location): array {
-            return [];
+            $this->checkLocation($location);
+            $result = [];
+            foreach ($this->cards as $c) {
+                if ($c['location'] !== $location) {
+                    continue;
+                }
+                $arg = (int) $c['location_arg'];
+                $result[$arg] = ($result[$arg] ?? 0) + 1;
+            }
+            return $result;
         }
 
         final function checkLocation(string $location, bool $like = false) {
@@ -3337,7 +4327,7 @@ namespace {
         }
 
         public function isPlayerActive($player_id) {
-            return false;
+            return in_array($player_id, $this->getActivePlayerList());
         }
 
         function updateMultiactiveOrNextState($next_state_if_none) {
@@ -3422,6 +4412,19 @@ namespace {
         protected $viewArgs;
 
         /**
+         * This is the constructor. Do not try to implement a `__construct` to bypass this method.
+         */
+        public function __default() {
+        }
+
+        /**
+         * Get the player id of the player requesting the action.
+         */
+        protected function getCurrentPlayerId(): int {
+            return (int) $this->game->getCurrentPlayerId();
+        }
+
+        /**
          * This method must be used to retrieve the arguments sent with your AJAX query.
          *
          * You must not use "_GET", "_POST" or equivalent PHP variables to do this, as it is unsafe.
@@ -3500,6 +4503,17 @@ namespace {
 
         protected function _(string $text): string {
             return $text;
+        }
+
+        final protected function raw(string $string): array {
+            return [$string];
+        }
+
+        /**
+         * Get the player id of the player requesting the view.
+         */
+        protected function getCurrentPlayerId(): int {
+            return (int) $this->game->getCurrentPlayerId();
         }
 
         abstract public function build_page($viewArgs);
