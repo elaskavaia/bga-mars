@@ -11,7 +11,7 @@ class MachineInMem extends DbMachine {
     function __construct($game = null, $table = "machine", $pool = "main", &$xtable_ref = null) {
         parent::__construct($game, $table, $pool);
         $this->xtable = [];
-        if ($xtable_ref != null) {
+        if (func_num_args() > 3) {
             $this->xtable = &$xtable_ref;
         }
     }
@@ -21,24 +21,21 @@ class MachineInMem extends DbMachine {
     }
 
     function getExtremeRank($getMax, $owner = null, $pool = null) {
-        $extrime = $getMax ? 0 : PHP_INT_MAX;
+        $ranks = [];
         foreach ($this->xtable as $row) {
-            $rank = $row["rank"];
-            if (($owner === null || $row["owner"] === $owner) && ($pool === null || $row["pool"] === $pool)) {
-                if ($rank > 0) {
-                    if ($getMax) {
-                        if ($rank > $extrime) {
-                            $extrime = $rank;
-                        }
-                    } else {
-                        if ($rank < $extrime) {
-                            $extrime = $rank;
-                        }
-                    }
-                }
+            if ($row["rank"] > 0 && (!$owner || $row["owner"] === $owner) && (!$pool || $row["pool"] === $pool)) {
+                $ranks[] = $row["rank"];
             }
         }
-        return $extrime;
+        if (!$ranks) {
+            return 0;
+        }
+        return $getMax ? max($ranks) : min($ranks);
+    }
+
+    /** Keyed by id, and every value is a string, as the database returns them */
+    private static function asRows(array $records): array {
+        return array_column(array_map(fn($record) => array_map(strval(...), $record), $records), null, "id");
     }
 
     function all() {
@@ -51,14 +48,37 @@ class MachineInMem extends DbMachine {
         }
         $this->checkInt($rank);
 
-        $arr = $this->xtable;
-        return array_filter($arr, function ($elem) use ($rank, $owner, $pool) {
-            return $elem["rank"] == $rank && ($owner === null || $elem["owner"] == $owner) && ($pool === null || $elem["pool"] === $pool);
+        // pool only selects the rank, as in the real query
+        return self::asRows(array_filter($this->xtable, fn($elem) => $elem["rank"] == $rank && (!$owner || $elem["owner"] == $owner)));
+    }
+
+    function getOperations($owner = null, $pool = null) {
+        $operations = array_filter($this->xtable, function ($elem) use ($owner, $pool) {
+            return $elem["rank"] >= 0 && (!$owner || $elem["owner"] == $owner) && (!$pool || $elem["pool"] === $pool);
         });
+        usort($operations, fn($a, $b) => $a["rank"] <=> $b["rank"]);
+        return self::asRows($operations);
+    }
+
+    function reflag($list, $from, $to) {
+        $ids = $this->ids($list);
+        foreach ($this->xtable as &$row) {
+            if (in_array($row["id"], $ids) && $row["flags"] == $from) {
+                $row["flags"] = $to;
+            }
+        }
+    }
+
+    function toJson(): array {
+        return $this->xtable;
+    }
+
+    function fromJson(array $rows): void {
+        $this->xtable = $rows;
     }
 
     function DbGetLastId() {
-        return count($this->xtable);
+        return max([0, ...array_column($this->xtable, "id")]);
     }
     public static function DbQuery($sql, $specific_db = null, $bMulti = false) {
         //echo "dbquery: $sql\n";
@@ -84,8 +104,12 @@ class MachineInMem extends DbMachine {
                 $row["id"] = $this->DbGetLastId() + 1;
             }
             $row["rank"] = $rank;
+            $row["owner"] = (string) $row["owner"]; // the insert query quotes it, so null is never stored
             if (!$row["pool"]) {
                 throw new feException("");
+            }
+            if (strlen((string) $row["data"]) > 80) {
+                throw new feException("data does not fit the column: {$row["data"]}");
             }
             $this->xtable[] = $row;
         }
@@ -150,13 +174,11 @@ class MachineInMem extends DbMachine {
      */
     function infos($list) {
         $ids = $this->ids($list);
-        $subarr = array_filter($this->xtable, function ($elem) use ($ids) {
-            if (array_search($elem["id"], $ids) !== false) {
-                return true;
-            }
-            return false;
-        });
-        return array_values($subarr);
+        $rows = self::asRows(array_filter($this->xtable, fn($elem) => in_array($elem["id"], $ids)));
+        if (count($rows) != count($ids)) {
+            throw new feException("infos: Some operations have not been found!");
+        }
+        return $rows;
     }
 
     function clear() {
@@ -165,7 +187,7 @@ class MachineInMem extends DbMachine {
         }
     }
 
-    function interrupt($from = 1, $count = 1) {
+    function interrupt($from = 0, $count = 1) {
         foreach ($this->xtable as &$row) {
             if ($row["rank"] >= $from) {
                 $row["rank"] += $count;
@@ -196,12 +218,11 @@ class MachineInMem extends DbMachine {
      * Remove operations (its not really removed from db, but rank set to -1)
      */
     function hide($list) {
-        $ids = $this->ids($list);
+        $this->renice($list, -1);
+    }
 
-        foreach ($ids as $i) {
-            $row = &$this->xtable[$i - 1];
-            $row["rank"] = -1;
-        }
+    function compact() {
+        $this->xtable = array_values(array_filter($this->xtable, fn($row) => $row["rank"] >= 0));
     }
 
     function prune() {

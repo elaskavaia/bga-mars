@@ -20,7 +20,10 @@ class GameUT extends terraformingmars {
         $this->_setPlayerBasicInfoFromColors([PCOLOR, BCOLOR]);
         $this->gamestate->_setStates($machinestates);
 
-        $this->tokens = new TokensInMem();
+        $tokens = new TokensInMem();
+        $tokens->autoreshuffle = $this->tokens->autoreshuffle;
+        $tokens->autoreshuffle_custom = $this->tokens->autoreshuffle_custom;
+        $this->tokens = $tokens;
         $this->xtable = [];
         $this->machine = new MachineInMem($this, "machine", "main", $this->xtable);
         $this->multimachine = new MachineInMem($this, "machine", "multi", $this->xtable);

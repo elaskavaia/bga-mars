@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+// Usage: php8.4 tests/Harness/play.php [scenario.json] [output dir], see misc/docs/HARNESS.md
+chdir(dirname(__DIR__, 2));
+require_once "modules/_autoload.php";
+set_error_handler(fn($level, $message, $file, $line) => throw new ErrorException($message, 0, $level, $file, $line));
+
+$scenario = json_decode(file_get_contents($argv[1] ?? __DIR__ . "/plays/setup.json"), true, flags: JSON_THROW_ON_ERROR);
+$output = $argv[2] ?? __DIR__ . "/staging";
+$seed = $scenario["seed"] ?? 1;
+
+ob_start(); // the stubs echo what BGA would log
+$driver = new GameDriver(new GameWrapper());
+$driver->start($scenario["players"] ?? 2, $scenario["options"] ?? [], $seed);
+$generation = $scenario["generation"] ?? 0;
+$player = new RandomPlayer($driver, $seed);
+$moves = $player->play(
+    $scenario["moves"] ?? ($generation ? PHP_INT_MAX : 0),
+    fn($driver) => $generation && $driver->game->tokens->getTokenState("tracker_gen") >= $generation
+);
+ob_end_clean();
+
+$playerId = $scenario["seat"] ?? $driver->getAwaitedPlayerIds()[0] ?? array_key_first($driver->game->loadPlayersBasicInfos());
+if (!is_dir($output)) {
+    mkdir($output, 0777, true);
+}
+ob_start();
+$files = [
+    "gamedatas" => ["player_id" => $playerId, "prefs" => (object) ($scenario["prefs"] ?? []), "gamedatas" => $driver->getGamedatas($playerId)],
+    "notifications" => $driver->getNotifications($playerId),
+    "state" => $driver->saveState(),
+];
+ob_end_clean();
+foreach ($files as $name => $data) {
+    file_put_contents("$output/$name.json", json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+}
+echo "$moves moves, state {$driver->getPlayerState($playerId)["name"]}, seat $playerId -> $output\n";
+foreach ($player->refused as $refusal => $count) {
+    echo "refused x$count $refusal\n";
+}
+foreach (array_merge(...$player->softBlocks) as $block) {
+    echo "SOFT BLOCK: $block\n";
+}
+foreach ($driver->getErrors() as $error) {
+    echo "ERROR: " . (is_string($error) ? $error : json_encode($error)) . "\n";
+}
+exit($driver->getErrors() ? 1 : 0);

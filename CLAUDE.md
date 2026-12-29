@@ -21,7 +21,7 @@ Read [README.md](README.md) (project structure, architecture overview) and [DESI
 - `npm run build:ts` / `npm run watch:ts` - compile `src/*.ts` into `terraformingmars.js`
 - `npm run build:scss` - compile `src/css/GameXBody.scss` into `terraformingmars.css`
 - `npm run build:material` - regenerate `material.inc.php` sections from `misc/*.csv`
-- `npm run test` - full PHPUnit suite in `modules/tests` (fast, ~2s), config in `phpunit.xml`
+- `npm run test` - full PHPUnit suite in `modules/tests` and `tests` (~6s), config in `phpunit.xml`
 - `npm run test -- --filter Operation_sellTest` - one test class
 - `npm run test -- --filter testSellSingleCard` - one test method
 - `npm run test -- modules/tests/Operation_sellTest.php` - one test file
@@ -79,6 +79,8 @@ Hidden info (hands, decks, discard, prelude/setup picks) must not leak via state
 - `GameUT` (in `modules/tests/GameUT.php`, autoloaded) is the test game subclass;
   `init($map, $colonies)` sets up a 2-player game (colors `PCOLOR`, `BCOLOR`).
 - Per-operation tests live in `modules/tests/Operation_<type>Test.php`.
+- `tests/Harness` plays whole games in memory and renders the page without BGA (`npm run play`), see
+  [HARNESS.md](misc/docs/HARNESS.md).
 
 ## Changelog
 
