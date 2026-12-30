@@ -29,6 +29,12 @@ API for token table in modules/DBTokens.php and API for machine in modules/DbMac
 * We use MathExpression which is what you expect, like a > b. This is used for card pre-conditions, vp complex calculations (i.e. vp equal half of cards in your hand), counter complex calculation (gain number of MC equal to number of Science tags you player), effect conditions
  * MathExpression is evaluted in context, usually it involved the player, but also can involve a card or some custom context provider (which resolves the variables in the expression)
 
+# Decisions
+
+* Live scoring off (table option or player preference) hides only the total score and the scoring preview. The points
+  counters on single cards and tiles (`data-vp`) stay visible on purpose: this is open information that anybody can
+  count in the real game too, we just do not add it up
+
 # Links
 
 https://tesera.ru/images/items/2078855/FAQ_v1.7.pdf
