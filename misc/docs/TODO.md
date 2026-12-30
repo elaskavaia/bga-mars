@@ -46,6 +46,12 @@ Build passes with 21 warnings; the red-flagged one may become blocking like the 
 * [ ] Think about: the reason in the prompt goes after it, "You must choose [World Government Terraforming]". In bga-euro it
   goes first, "[World Government Terraforming] You must choose". One line in `onUpdateActionButtons_playerTurnChoice`
   (`setMainTitle` with append), but it changes the prompts of the whole game
+* [ ] A card with both an action and an effect has only one of the two texts on its face: Martian Zoo (C24), Stormcraft
+  and Dirigibles (222). The tooltip shows both. The generated icons of Martian Zoo have only the action too
+  (`if (displayInfo.a) ... else if (displayInfo.e)`), its printed art has both. `createHtmlForToken` in GameXBody.ts takes
+  `text_action || text_effect` (corporations the other way round), only Psychrophiles (P39) has an exception that
+  joins them. Fix: always join them and remove the exception. Check with `npm run play:compare` and look whether the
+  longer text fits
 
 ## Client - Digital layout
 
