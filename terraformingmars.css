@@ -12494,6 +12494,7 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   box-sizing: border-box;
   left: 51%;
   width: 42%;
+  height: auto;
   padding: 3%;
   border: 1px solid #777;
   background: linear-gradient(#eee, #bbb);
@@ -12523,6 +12524,22 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
 }
 .corp_logo[data-corp=card_corp_15]::after {
   content: "CELESTIC";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: calc(var(--card-width) * 0.12);
+  line-height: 1;
+  text-align: center;
+  font-weight: bold;
+  color: #1b6fb5;
+}
+
+.corp_logo[data-corp=card_corp_16] {
+  background: none;
+}
+.corp_logo[data-corp=card_corp_16]::after {
+  content: "MANUTECH";
   display: flex;
   justify-content: center;
   align-items: center;
@@ -12581,6 +12598,10 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   z-index: 1;
   right: 19%;
   background: url(img/badges.png) -400% 0/auto 100%;
+}
+
+.card.card_corp_16::after {
+  background: url(img/badges.png) -800% 0/auto 100%;
 }
 
 .card.card_corp_18::after {

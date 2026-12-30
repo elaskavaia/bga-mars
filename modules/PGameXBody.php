@@ -2323,6 +2323,9 @@ abstract class PGameXBody extends PGameMachine {
             ["mod" => $mod, "token_name" => $token_id] + $options,
             $this->getPlayerIdByColor($color)
         );
+        if ($inc > 0) {
+            $this->triggerRaise($color, $type, $inc);
+        }
     }
 
     /** @param bool $byGovernment raised by World Government: the player who chose it gets no rewards */
@@ -2377,7 +2380,7 @@ abstract class PGameXBody extends PGameMachine {
                 $this->putInEffectPool($color, $bonus, $byGovernment ? "op_gov" : "");
             }
         }
-        $this->triggerParameterSteps($color, $type, $steps);
+        $this->triggerRaise($color, $type, $steps);
 
         if (!$byGovernment) {
             $this->effect_incTerraformingRank($color, $steps, ["reason_tr" => $this->getReason("op_$type")]);
@@ -2389,7 +2392,7 @@ abstract class PGameXBody extends PGameMachine {
     }
 
     /** Not in the effect pool: there the active player would be asked for the order of these and the bonuses. So only single operations like 2m */
-    private function triggerParameterSteps(string $color, string $type, int $steps): void {
+    private function triggerRaise(string $color, string $type, int $steps): void {
         foreach ($this->collectListeners($color, "raise_$type") as ["owner" => $owner, "outcome" => $outcome, "card" => $card]) {
             $isDone = $this->executeImmediately($owner, $outcome, $steps, "$card:e:$card");
             $this->systemAssertTrue("Cannot auto-resolve $outcome of $card", $isDone);

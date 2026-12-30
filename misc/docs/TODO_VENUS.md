@@ -3,6 +3,15 @@
 Things found while working on the Venus branch. Nothing here is fixed yet.
 The Venus work itself is planned in [PLAN_VENUS.md](PLAN_VENUS.md).
 
+## Venus cards
+
+* [ ] Manutech cannot play Moss (122) with 0 plants, Nitrophilic Moss (146) with less than 2, or the prelude Business
+  Empire (P06) with less than 6 MC (it is sold for 15 MC instead, and the setup warns about it, `bc`). By RULES_FAQ.md
+  ("What order do you resolve the effects/triggers of a card that you play?") the production may come first, and what it
+  gives pays for the card. Same kind of problem as Viral Enhancers (BGA #109234), which has an exception in
+  `Operation_nR::noValidTargets`. `testManutechCannotPlay...` in Campaign_ProductionTest.php pin the wrong behavior,
+  change them with the fix.
+
 ## Bugs in the existing game, found by the harness
 
 They are also on `main`, so each fix gets its own commit, without any Venus code.

@@ -469,6 +469,7 @@ $panel-height: 952;
     box-sizing: border-box;
     left: 51%;
     width: 42%;
+    height: auto;
     padding: 3%;
     border: 1px solid #777;
     background: linear-gradient(#eee, #bbb);
@@ -479,7 +480,7 @@ $panel-height: 952;
   }
 }
 
-@each $corporation, $name in (14: "APHRODITE", 15: "CELESTIC", 17: "MORNING STAR INC.", 18: "VIRON") {
+@each $corporation, $name in (14: "APHRODITE", 15: "CELESTIC", 16: "MANUTECH", 17: "MORNING STAR INC.", 18: "VIRON") {
   .corp_logo[data-corp="card_corp_#{$corporation}"] {
     background: none;
 
@@ -513,6 +514,10 @@ $panel-height: 952;
   z-index: 1;
   right: 19%;
   background: url(img/badges.png) -400% 0 / auto 100%;
+}
+
+.card.card_corp_16::after {
+  background: url(img/badges.png) -800% 0 / auto 100%;
 }
 
 .card.card_corp_18::after {
