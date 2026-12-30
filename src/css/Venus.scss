@@ -412,8 +412,88 @@ $panel-height: 952;
   }
 }
 
-.tooltipimage.venus_main {
+.tooltipimage.venus_main,
+.tooltipimage.venus_corp {
   display: none;
+}
+
+// stand-in until there is art: the texts on a plain card with the name instead of a logo
+.card.corp.venus_corp {
+  .card_bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: calc(var(--card-width) * 0.03) solid white;
+    border-radius: 5%;
+    background: linear-gradient(160deg, #fff, #dfe7ee 50%, #b9c8d6);
+  }
+
+  .card_title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    top: 16%; // below the counter of resources
+    left: 10%;
+    width: 70%;
+    height: 20%;
+    font-size: calc(var(--card-width) * 0.13);
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #1b6fb5;
+  }
+
+  .card_initial,
+  .card_effect {
+    position: absolute;
+    top: 42%;
+    color: black;
+    font-size: calc(var(--card-width) * 0.045);
+  }
+
+  .card_initial {
+    left: 7%;
+    width: 40%;
+  }
+
+  .card_effect {
+    box-sizing: border-box;
+    left: 51%;
+    width: 42%;
+    padding: 3%;
+    border: 1px solid #777;
+    background: linear-gradient(#eee, #bbb);
+  }
+
+  .mfull & .card_resource_holder {
+    display: none; // this theme shows them on the card itself
+  }
+}
+
+.corp_logo[data-corp="card_corp_15"] {
+  background: none;
+
+  &::after {
+    content: "CELESTIC";
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    font-size: calc(var(--card-width) * 0.15);
+    font-weight: bold;
+    color: #1b6fb5;
+  }
+}
+
+.card_corp_15::after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  right: 5%;
+  width: calc(var(--card-width) * 0.13);
+  aspect-ratio: 1;
+  background: url(img/venus/tag.png) center / contain no-repeat;
 }
 
 // stand-in until there is art: a grey rock on black

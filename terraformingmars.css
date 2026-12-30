@@ -12445,8 +12445,79 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   display: none;
 }
 
-.tooltipimage.venus_main {
+.tooltipimage.venus_main,
+.tooltipimage.venus_corp {
   display: none;
+}
+
+.card.corp.venus_corp .card_bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: calc(var(--card-width) * 0.03) solid white;
+  border-radius: 5%;
+  background: linear-gradient(160deg, #fff, #dfe7ee 50%, #b9c8d6);
+}
+.card.corp.venus_corp .card_title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  top: 16%;
+  left: 10%;
+  width: 70%;
+  height: 20%;
+  font-size: calc(var(--card-width) * 0.13);
+  font-weight: bold;
+  text-transform: uppercase;
+  color: #1b6fb5;
+}
+.card.corp.venus_corp .card_initial,
+.card.corp.venus_corp .card_effect {
+  position: absolute;
+  top: 42%;
+  color: black;
+  font-size: calc(var(--card-width) * 0.045);
+}
+.card.corp.venus_corp .card_initial {
+  left: 7%;
+  width: 40%;
+}
+.card.corp.venus_corp .card_effect {
+  box-sizing: border-box;
+  left: 51%;
+  width: 42%;
+  padding: 3%;
+  border: 1px solid #777;
+  background: linear-gradient(#eee, #bbb);
+}
+.mfull .card.corp.venus_corp .card_resource_holder {
+  display: none;
+}
+
+.corp_logo[data-corp=card_corp_15] {
+  background: none;
+}
+.corp_logo[data-corp=card_corp_15]::after {
+  content: "CELESTIC";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: calc(var(--card-width) * 0.15);
+  font-weight: bold;
+  color: #1b6fb5;
+}
+
+.card_corp_15::after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  right: 5%;
+  width: calc(var(--card-width) * 0.13);
+  aspect-ratio: 1;
+  background: url(img/venus/tag.png) center/contain no-repeat;
 }
 
 .tracker_resAsteroid {

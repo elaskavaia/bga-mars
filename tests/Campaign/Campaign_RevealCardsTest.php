@@ -7,8 +7,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** Cards are revealed from the deck until the right ones are found */
 final class Campaign_RevealCardsTest extends AbstractCampaignTestCase {
     private const SEARCH_FOR_LIFE = "card_main_5";
+    private const CELESTIC = "card_corp_15";
     private const HAS_TAG = '${player_name} reveals ${token_name}: it has a ${tag_name} tag';
     private const HAS_NO_TAG = '${player_name} reveals ${token_name}: it does not have a ${tag_name} tag';
+    private const HAS_FLOATER = '${player_name} reveals ${token_name}: it has a floater icon';
+    private const HAS_NO_FLOATER = '${player_name} reveals ${token_name}: it does not have a floater icon';
 
     protected function setUp(): void {
         parent::setUp();
@@ -130,6 +133,49 @@ final class Campaign_RevealCardsTest extends AbstractCampaignTestCase {
         $this->assertLocation("discard_main", "card_main_$number");
         $this->assertSame($resources, $this->game->tokens->countTokensInLocation(self::SEARCH_FOR_LIFE));
         $this->assertSame([["card_main_$number", $log, "Microbe"]], $this->getRevealed(self::SECOND));
+    }
+
+    public static function provideFloaterIcons(): array {
+        return [
+            "holds" => [221, true],
+            "adds to another card" => [215, true],
+            "requires" => [214, true],
+            "spends" => [249, true],
+            "action on another card" => ["C12", true],
+            "adds any resource" => [219, false],
+            "Venus tag" => [240, false],
+        ];
+    }
+
+    #[DataProvider("provideFloaterIcons")]
+    public function testFloaterIcon(int|string $number, bool $expected): void {
+        $this->driver->start(2, ["venus" => 1, "colonies" => 1]);
+        $this->assertArrayHasKey("card_main_$number", $this->game->token_types);
+        $this->assertSame($expected, $this->game->hasFloaterIcon("card_main_$number"));
+    }
+
+    public function testCelesticStartsWithTwoFloaterCards(): void {
+        $this->startWith([self::FIRST => [self::CELESTIC, "card_main_84"], self::SECOND => ["card_corp_3", "card_main_85"]], ["venus" => 1]);
+        $this->assertTrackers(self::FIRST, ["m" => 42 - 3]);
+        $revealed = ["240" => false, "221" => true, "219" => false, "214" => true];
+        $this->putOnDeck([...array_keys($revealed), 215]);
+        $this->respond(self::FIRST, "2draw(Floater)");
+
+        $expected = [];
+        foreach ($revealed as $number => $isTaken) {
+            $this->assertLocation($isTaken ? "hand_" . self::FIRST : "discard_main", "card_main_$number");
+            $expected[] = ["card_main_$number", $isTaken ? self::HAS_FLOATER : self::HAS_NO_FLOATER, "Floater"];
+        }
+        $this->assertLocation("deck_main", "card_main_215", "it stops after 2 cards");
+        $this->assertSame($expected, $this->getRevealed(self::SECOND));
+    }
+
+    public function testCelesticAddsFloatersToItself(): void {
+        $this->startWith([self::FIRST => [self::CELESTIC, "card_main_84"], self::SECOND => ["card_corp_3", "card_main_85"]], ["venus" => 1]);
+        $this->respond(self::FIRST, "2draw(Floater)");
+        $this->respond(self::FIRST, "activate", self::CELESTIC);
+        $this->respond(self::FIRST, "ores(Floater)", self::CELESTIC);
+        $this->assertSame(1, $this->game->tokens->countTokensInLocation(self::CELESTIC));
     }
 
     private function start(): void {

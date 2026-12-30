@@ -477,10 +477,10 @@ abstract class PGameXBody extends PGameMachine {
         $this->effect_moveCard($color, $card_id, "discard_main", 0);
     }
 
-    /** Next cards of the deck: $skip cards that do not match, one that does, then the same again. */
+    /** Next cards of the deck: $skip cards that do not match, one that does, then the same again. The tag can be Floater */
     function debug_stackDeck(string $tag = "Space", int $skip = 25) {
         $cards = array_keys($this->tokens->getTokensInLocation("deck_main"));
-        $matching = array_values(array_filter($cards, fn($card) => $this->hasTag($card, $tag)));
+        $matching = array_values(array_filter($cards, fn($card) => $this->hasTagOrIcon($card, $tag)));
         $others = array_values(array_diff($cards, $matching));
         $this->userAssertTrue("Not enough cards in the deck", count($matching) >= 2 && count($others) >= $skip * 2);
         $next = [...array_slice($others, 0, $skip), $matching[0], ...array_slice($others, $skip, $skip), $matching[1]];
@@ -1510,9 +1510,12 @@ abstract class PGameXBody extends PGameMachine {
             $args += ["_notifType" => "message_warning"];
         }
         $this->giveExtraTime($this->getPlayerIdByColor($color)); // compensate for reveal time
-        if ($this->hasTag($card_id, $tag_name)) {
+        $isFloater = $tag_name == "Floater";
+        if ($this->hasTagOrIcon($card_id, $tag_name)) {
             $this->notifyMessageWithTokenName(
-                clienttranslate('${player_name} reveals ${token_name}: it has a ${tag_name} tag'),
+                $isFloater
+                    ? clienttranslate('${player_name} reveals ${token_name}: it has a floater icon')
+                    : clienttranslate('${player_name} reveals ${token_name}: it has a ${tag_name} tag'),
                 $card_id,
                 $color,
                 $args
@@ -1521,7 +1524,9 @@ abstract class PGameXBody extends PGameMachine {
             return $card_id;
         } else {
             $this->notifyMessageWithTokenName(
-                clienttranslate('${player_name} reveals ${token_name}: it does not have a ${tag_name} tag'),
+                $isFloater
+                    ? clienttranslate('${player_name} reveals ${token_name}: it does not have a floater icon')
+                    : clienttranslate('${player_name} reveals ${token_name}: it does not have a ${tag_name} tag'),
                 $card_id,
                 $color,
                 $args
@@ -1608,6 +1613,17 @@ abstract class PGameXBody extends PGameMachine {
             // these goes in the pull where player can pick the sequence
             $this->putInEffectPool($effect_owner, $outcome, $data);
         }
+    }
+
+    /** A card has the icon if it holds, adds, spends or requires floaters */
+    function hasFloaterIcon(string $card_id): bool {
+        $rules = array_map(fn($field) => $this->getRulesFor($card_id, $field, ""), ["r", "a", "e", "pre", "holds"]);
+        return str_contains(implode(" ", $rules), "Floater");
+    }
+
+    /** The floater is an icon, not a tag */
+    function hasTagOrIcon(string $card_id, string $name): bool {
+        return $name == "Floater" ? $this->hasFloaterIcon($card_id) : $this->hasTag($card_id, $name);
     }
 
     function hasTag(string $card_id, string $tag) {

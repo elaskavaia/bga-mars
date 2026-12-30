@@ -8083,7 +8083,7 @@ var VenusExpansion = /** @class */ (function () {
     };
     /** The cardboard theme has a picture for every card, there are none for Venus yet */
     VenusExpansion.createHtmlForCardboardCard = function (game, tokenNode, displayInfo) {
-        if (tokenNode.classList.contains("venus_main"))
+        if (/venus_(main|corp)/.test(tokenNode.className))
             game.createHtmlForToken(tokenNode, displayInfo);
     };
     /** The project is in the panel, but the colonies tile has it printed too, so a click there does the same */

@@ -6067,6 +6067,25 @@ $this->token_types = [
   'vp' => 1,
   'text' => clienttranslate('Requires Venus 16%. Raise Venus 1 step. Add 1 microbe or 1 animal to ANOTHER VENUS CARD.'),
 ],
+// #corporation cards
+ 'card_corp_15' => [  //
+  'deck' => 'Venus',
+  'type' => 'card corp venus_corp eVenus',
+  'create' => 'single',
+  'location' => 'deck_corp',
+  'count' => 1,
+  'num' => 15,
+  'name' => clienttranslate('Celestic'),
+  't' => 4,
+  'a' => 'ores(Floater)',
+  'cost' => -42,
+  'tags' => 'Venus',
+  'vp' => 'resCard/3',
+  'text' => clienttranslate('You start with 42 M€. As your first action, reveal cards from the deck until you have revealed 2 cards with a floater icon on it. Take those 2 cards into hand, and discard the rest.'),
+  'text_action' => clienttranslate('Add a floater to ANY card.'),
+  'text_vp' => clienttranslate('1 VP per 3 floaters on this card.'),
+  'holds' => 'Floater','a1'=>'2draw(Floater)',
+],
     /* --- gen php end venus_material --- */
 
     /* --- gen php begin proj_material --- */

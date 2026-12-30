@@ -30,14 +30,19 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
     plain background instead of the art
   - [x] 4 city areas outside of Mars, the cards that use them come later
   - [x] Asteroid resource, its icon is a drawn stand-in until there is art
-- [ ] New operations: 4 projects, 2 corporations
+- [ ] New operations: 4 projects, 1 corporation
   - [x] Sponsored Academies: `drawOpp`
   - [x] Corroder Suits, Maxwell Base: `oresVenus`
   - [x] Comet for Venus: `nm_AnyVenus`
-- [ ] Shared code changes: 6 projects, 3 corporations
+  - [ ] Viron: `reactivate`
+- [ ] Shared code changes: 6 projects, 4 corporations
   - [x] Dirigibles: next to Psychrophiles in `Operation_nmM`, two cards do not need a general solution
   - [x] Luxury Foods, Mining Quota, Omnicourt, Sister Planet Support, Solarnet: a wild tag is only one of several different tags
+  - [x] Celestic: `draw(Floater)` finds the floater icon, which is not a tag
 - [ ] Client
+  - [x] Look of the corporations until the art comes: name, texts and tag on a plain card. The tag and the logo are in
+    `Venus.scss` for each corporation. Victory points are only in the tooltip
+  - [x] Names of the 5 corporations in `value_labels` of `stats.json`
   - [x] Standard projects panel from the printed card, with rows for a colony and Buffer Gas
     - [x] "17: build colony" that is printed on the colonies tile does the same as the panel
   - [ ] Venus board under the main board
@@ -107,7 +112,7 @@ Still missing:
 
 ## Already in code
 
-- 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`
+- 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`, Celestic is done in `misc/venus_material.csv`
 - `tagVenus` tag type in `misc/tracker_material.csv`, its tracker is in `misc/venus_material.csv`
 - Card data for all 49 projects (213-261) and 5 corporations in `misc/other/data.txt`: cost, tags, requirements, effect text. Source unknown, check wording against the real cards
 
@@ -141,7 +146,7 @@ World Government, highest risk because every game runs this code:
 
 ## Card sorting
 
-39 fit existing operations, 6 need a new operation, 9 need a shared code change.
+39 fit existing operations, 5 need a new operation, 10 need a shared code change.
 
 ### 1. Existing operations (39 projects)
 
@@ -155,21 +160,21 @@ Watch out for:
 - 230 Gyropolis: summing Venus and Earth tags counts each wild tag twice
 - 243 Rotator Impacts: new Asteroid resource type, needs material and an icon
 
-### 2. New operation (4 projects, 2 corporations)
+### 2. New operation (4 projects, 1 corporation)
 
 - 219 Corroder Suits, 238 Maxwell Base: add a resource of any type to a Venus card, one op for both
 - 218 Comet for Venus: M removal limited to players with a Venus tag
 - 247 Sponsored Academies: every opponent draws a card
-- Celestic: first action searches for floater icons, needs a new material flag on cards (`holds` is not enough)
 - Viron: reuse an action already used this generation
 
-### 3. Shared code change (6 projects, 3 corporations)
+### 3. Shared code change (6 projects, 4 corporations)
 
 - 237 Luxury Foods, 239 Mining Quota, 241 Omnicourt, 244 Sister Planet Support, 245 Solarnet (done): need several
   different tags, and one wild tag is only one of them. Their `pre` adds `tagWild` itself, as card 135 does, see
   `isDifferentTagsRequired`. Every new combination of tags needs its text in `VenusExpansion.getRequirementText`
 - 222 Dirigibles: floaters as payment, `Operation_nmM` hardcodes Psychrophiles. 249 Stratospheric Birds also cost a
   floater, one has to be kept for it
+- Celestic (done): no new operation, `draw(Floater)` searches the rules of the cards for floaters, see `hasFloaterIcon`.
 - Aphrodite: `effect_increaseParam` must fire a trigger per Venus step, for any player and World Government
 - Manutech: hook in `effect_incProduction`
 - Morning Star Inc.: requirement delta for Venus only, `pdelta` applies to all parameters

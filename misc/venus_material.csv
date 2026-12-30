@@ -147,3 +147,11 @@ tagVenus|Count of Venus tags
 259|Venusian Animals|2|||play_tagScience:res|15|v>=18|Animal Science Venus|resCard||Requires Venus 18%.||When you play a science tag, including this, add 1 animal to this card.|1 VP for each animal on this card.|'holds' => 'Animal'
 260|Venusian Insects|2||res||5|v>=12|Microbe Venus|resCard/2||Requires Venus 12%.|Add 1 microbe to this card.||1 VP per 2 microbes on this card.|'holds' => 'Microbe'
 261|Venusian Plants|1|v,(ores(Microbe,Venus)/ores(Animal,Venus))|||13|v>=16|Plant Venus|1||Requires Venus 16%. Raise Venus 1 step. Add 1 microbe or 1 animal to ANOTHER VENUS CARD.
+
+#corporation cards
+#set id=card_corp_{num}
+#set count=1
+#set create=single
+#set location=deck_corp
+#set type=card corp venus_corp eVenus
+15|Celestic|4||ores(Floater)||-42||Venus|resCard/3||You start with 42 M€. As your first action, reveal cards from the deck until you have revealed 2 cards with a floater icon on it. Take those 2 cards into hand, and discard the rest.|Add a floater to ANY card.||1 VP per 3 floaters on this card.|'holds' => 'Floater','a1'=>'2draw(Floater)'

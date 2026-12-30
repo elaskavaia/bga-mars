@@ -30,3 +30,12 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
   returns 11. `tagVenus` in tracker_material.csv counts as a type in every game.
 * [ ] With Live Scoring the score of the players is old after production, until the next action. Production can change who
   leads an award (heat, M). `effect_production` does not send `notifyScoringUpdate`.
+* [ ] A corporation with a mandatory first action (`a1`) that passes instead never gets it. By RULES_FAQ.md it is then the
+  first action of generation 2. `Operation_turn::getSpecialAction` only looks at `game_actions == 1`.
+* [ ] Draw until a tag never ends if no card with the tag is left in the deck and discard: the discard is shuffled into the
+  deck again and again (`Operation_draw`, `effect_drawAndRevealTag`). Hardly possible in a real game.
+* [ ] The buttons of a choice stay on the page while the cards of a long search are revealed, i.e. "Draw Card in Hand x 2"
+  and "Pass" at the first action of Celestic. They go away when the search ends. A click on them meanwhile is not tried.
+  When a card is clicked instead (preludes) the title is empty during the search. See `onNotif` in GameXBody.ts.
+* [ ] "Uncaught (in promise)" without a message in the browser console, seen a few times in Studio (table 1023919). Source
+  not found, nothing visible breaks.
