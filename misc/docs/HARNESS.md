@@ -11,7 +11,7 @@ The PHP side is the harness of `../bga-euro`, so that fixes can be merged both w
 - `GameWrapper.php` - the game in memory, with the functions that `GameDriver` calls
 - `MarsDriver.php`, `RandomPlayer.php` - only here: random play, undo, and actions that are checked and rolled back
 
-The page (`page.js`, `render.js`, `inspect.js`) is our own, for dojo.
+The page (`page.js`, `render.js`, `inspect.js`, `compare.js`) is our own, for dojo.
 
 ## Usage
 
@@ -20,7 +20,10 @@ The page (`page.js`, `render.js`, `inspect.js`) is our own, for dojo.
 - `npm run play:render -- <dir>` - render what was played there
 - `npm run play:only -- <scenario> --db <dir>/db.json` - continue from a saved game. The scenario must not
   have `debug_setup`, that starts a new one, and so does `--db` without a scenario
-- Without a directory both use `staging` at the top level (not in git, not synced)
+- `npm run play:compare` - after a change of `src/CustomRenders.ts` or the tooltips and `npm run build:ts`: the cards whose
+  HTML or tooltip is not the same as in the last commit. `npm run play:compare -- main` compares with a branch, tag or
+  commit. It does not see changes of the styles
+- Without a directory `play:only` and `play:render` use `staging` at the top level (not in git, not synced)
 
 Output:
 

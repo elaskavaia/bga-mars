@@ -19,6 +19,7 @@
     "jstest": "NODE_OPTIONS=--no-experimental-strip-types TS_NODE_PROJECT=tests/tsconfig.test.json mocha -r ts-node/register tests/**/*.spec.ts",
     "play:only": "XDEBUG_MODE=off php8.4 tests/Harness/play.php",
     "play:render": "node tests/Harness/render.js",
+    "play:compare": "node tests/Harness/compare.js",
     "play": "npm run play:only && npm run play:render",
     "end": "echo The End"
   },

@@ -263,7 +263,7 @@ function recordClickHandlers(window) {
 const NOT_HANDLED = ["tokenMovedHidden"];
 
 /** @returns the page after setup and entering the current state, with everything that went wrong in errors */
-function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications = [], translate = (text) => text) {
+function loadPage({ gamedatas, player_id: playerId, prefs = {}, script = read("terraformingmars.js") }, notifications = [], translate = (text) => text) {
   const errors = [];
   const virtualConsole = new VirtualConsole(); // gets what is thrown in click handlers and timers
   virtualConsole.on("jsdomError", (error) => errors.push(error.detail?.stack ?? error.stack));
@@ -313,7 +313,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
   });
   for (const level of ["log", "info", "warn"]) window.console[level] = () => {};
   window.console.error = (...args) => errors.push(args.map((arg) => arg?.stack ?? String(arg)).join(" "));
-  window.eval(`${read("terraformingmars.js")}\nwindow.GameXBody = GameXBody; window.GameGui = GameGui;`);
+  window.eval(`${script}\nwindow.GameXBody = GameXBody; window.GameGui = GameGui;`);
   addFramework(window.GameGui.prototype, { dojo, node, document, errors, tooltips, unfaked, playerId, translate });
 
   const game = new window.GameXBody();
