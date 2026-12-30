@@ -193,6 +193,7 @@ describe("CustomRenders", () => {
 
     it("should handle city requirements", () => {
       expect(CustomRenders.parsePrereqToText([">=", "all_city", 2], gameMock)).to.equal("Requires 2 cities in play.");
+      expect(CustomRenders.parsePrereqToText([">=", "city", 3], gameMock)).to.equal("Requires 3 city tiles.");
     });
 
     it("should handle tag requirements", () => {
@@ -221,6 +222,11 @@ describe("CustomRenders", () => {
     it("should handle colony requirements", () => {
       expect(CustomRenders.parsePrereqToText(["<=", "colony", 1], gameMock)).to.equal("Requires that you have at most 1 colony.");
       expect(CustomRenders.parsePrereqToText([">=", "colony", 1], gameMock)).to.equal("Requires that you have colony.");
+    });
+
+    it("should handle two requirements", () => {
+      const pre = ["&", [">=", "colony", "1"], [">=", "city", "1"]]; // Urban Decomposers
+      expect(CustomRenders.parsePrereqToText(pre, gameMock)).to.equal("Requires that you have colony. Requires that you have a city tile.");
     });
   });
 
