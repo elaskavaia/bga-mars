@@ -35,6 +35,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] Corroder Suits, Maxwell Base: `oresVenus`
   - [x] Comet for Venus: `nm_AnyVenus`
 - [ ] Shared code changes: 6 projects, 3 corporations
+  - [x] Dirigibles: next to Psychrophiles in `Operation_nmM`, two cards do not need a general solution
 - [ ] Client
   - [x] Standard projects panel from the printed card, with rows for a colony and Buffer Gas
     - [x] "17: build colony" that is printed on the colonies tile does the same as the panel
@@ -165,8 +166,8 @@ Watch out for:
 
 - 237 Luxury Foods, 239 Mining Quota, 241 Omnicourt, 244 Sister Planet Support, 245 Solarnet: need several
   different tags, and one wild tag would satisfy all of them. `evaluateTerm` only special-cases card 135
-- 222 Dirigibles: floaters as payment, `Operation_nmM` hardcodes Psychrophiles. Better to make card resource
-  payment generic than add a second special case
+- 222 Dirigibles: floaters as payment, `Operation_nmM` hardcodes Psychrophiles. 249 Stratospheric Birds also cost a
+  floater, one has to be kept for it
 - Aphrodite: `effect_increaseParam` must fire a trigger per Venus step, for any player and World Government
 - Manutech: hook in `effect_incProduction`
 - Morning Star Inc.: requirement delta for Venus only, `pdelta` applies to all parameters

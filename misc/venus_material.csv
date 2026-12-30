@@ -33,6 +33,8 @@ solar|Solar Phase
 tagAsteroid|Asteroid||||||||||||||'nc'=>1
 #set type=resource
 resAsteroid|Asteroid||||||||||||||'nc'=>1
+resFloater|Floater||||||||||||||'nc'=>1
+tracker_resFloater|Floater||||||||||||||'nc'=>1
 
 #counter of tags
 #set id=tracker_{num}
@@ -105,6 +107,7 @@ tagVenus|Count of Venus tags
 219|Corroder Suits|1|2pm,oresVenus|||8||Venus|0||Increase your M€ production 2 steps. Add 1 resource to ANY VENUS CARD.
 220|Dawn City|1|npe,pu,city('Dawn City')|||15|tagScience>=4|City Space|3||Requires 4 science tags. Decrease your energy production 1 step. Increase your titanium production 1 step. Place a city tile ON THE RESERVED AREA.
 221|Deuterium Export|2||res/(nres:pe)||11||Space Energy Venus|0|||Add 1 floater to this card, or spend 1 floater here to increase your energy production 1 step.|||'holds' => 'Floater'
+222|Dirigibles|2||ores(Floater)||11||Venus|0|||Add 1 floater to ANY card.|When playing a Venus tag, floaters here may be used as payment, and are worth 3 M€ each.||'holds' => 'Floater'
 223|Extractor Balloons|2|3res|res/(2nres:v)||21||Venus|0||Add 3 floaters to this card.|Add 1 floater to this card, or remove 2 floaters here to raise Venus 1 step.|||'holds' => 'Floater'
 224|Extremophiles|2||ores(Microbe)||3|tagScience>=2|Microbe Venus|resCard/3||Requires 2 science tags.|Add 1 microbe to ANY card.||1 VP per 3 microbes on this card.|'holds' => 'Microbe'
 225|Floating Habs|2||2nm:ores(Floater)||5|tagScience>=2|Venus|resCard/2||Requires 2 science tags.|Spend 2 M€ to add 1 floater to ANY card.||1 VP per 2 floaters on this card.|'holds' => 'Floater'

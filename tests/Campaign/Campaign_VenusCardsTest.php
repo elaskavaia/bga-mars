@@ -6,11 +6,18 @@ declare(strict_types=1);
 final class Campaign_VenusCardsTest extends AbstractCampaignTestCase {
     private const COMET_FOR_VENUS = "card_main_218";
     private const CORRODER_SUITS = "card_main_219";
+    private const DIRIGIBLES = "card_main_222";
+    /** Costs 27, Space and Venus tags */
+    private const GIANT_SOLAR_SHADE = "card_main_229";
+    /** Has a Venus tag, its action costs 2 */
+    private const FLOATING_HABS = "card_main_225";
     private const MAXWELL_BASE = "card_main_238";
     private const SPONSORED_ACADEMIES = "card_main_247";
     private const FLOATERS_VENUS = "card_main_248";
     private const ANIMALS_VENUS = "card_main_249";
     private const MICROBES_VENUS = "card_main_260";
+    /** Costs 12, and a floater */
+    private const STRATOSPHERIC_BIRDS = self::ANIMALS_VENUS;
     private const FLOATERS_NO_VENUS = "card_main_C18";
 
     public function testCometTakesFromPlayerWithVenusTag(): void {
@@ -64,6 +71,91 @@ final class Campaign_VenusCardsTest extends AbstractCampaignTestCase {
 
         $this->assertSame(0, $this->countResources(self::FLOATERS_NO_VENUS));
         $this->assertTrackers(self::FIRST, ["pm" => 2]);
+    }
+
+    public function testDirigiblesPayForVenusCard(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 3);
+        $this->play(self::CORRODER_SUITS);
+        $this->assertEqualsCanonicalizing(["payment", "2resFloater2m", "3resFloater", "8m"], $this->getTargets(self::FIRST, "nm"));
+        $this->respond(self::FIRST, "nm", "2resFloater2m");
+
+        $this->assertLocation("tableau_" . self::FIRST, self::CORRODER_SUITS);
+        $this->assertTrackers(self::FIRST, ["m" => 98]);
+        $this->assertSame(1, $this->countResources(self::DIRIGIBLES));
+    }
+
+    public function testDirigiblesWithTitanium(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 4);
+        $this->setTrackers(["u_" . self::FIRST => 2]);
+        $this->play(self::GIANT_SOLAR_SHADE);
+        $payment = ["u" => 2, "resFloater" => 4, "m" => 9];
+        $this->respondWith(self::FIRST, "nm", ["target" => "payment", "payment" => $payment]);
+
+        $this->assertTrackers(self::FIRST, ["m" => 91, "u" => 0]);
+        $this->assertSame(0, $this->countResources(self::DIRIGIBLES));
+    }
+
+    public function testDirigiblesPayOnlyForVenusCards(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 10);
+        $this->putFloaters(self::FLOATERS_NO_VENUS, 10);
+        $this->setTrackers(["m_" . self::FIRST => 0]);
+        $hand = [self::CORRODER_SUITS, self::GIANT_SOLAR_SHADE, "card_main_84", "card_main_96"];
+        foreach ($hand as $card) $this->game->tokens->moveToken($card, "hand_" . self::FIRST);
+
+        $playable = $this->getTargets(self::FIRST, "card");
+        $this->assertSame([self::CORRODER_SUITS, self::GIANT_SOLAR_SHADE], array_values(array_intersect($hand, $playable)));
+
+        $this->game->tokens->moveToken(self::DIRIGIBLES, "tableau_" . self::SECOND);
+        $this->assertSame(MA_ERR_COST, $this->game->playability(self::FIRST, self::CORRODER_SUITS), "it is not yours");
+    }
+
+    public function testDirigiblesDoNotPayForActions(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 9);
+        $this->putFloaters(self::FLOATING_HABS, 0);
+        $this->setTrackers(["m_" . self::FIRST => 1]);
+        $this->assertNotContains(self::FLOATING_HABS, $this->getTargets(self::FIRST, "activate"));
+
+        $this->setTrackers(["m_" . self::FIRST => 2]);
+        $this->assertContains(self::FLOATING_HABS, $this->getTargets(self::FIRST, "activate"));
+    }
+
+    public function testDirigiblesKeepTheFloaterThatBirdsNeed(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 4);
+        $this->setTrackers(["v" => 12, "m_" . self::FIRST => 2]);
+        $this->game->tokens->moveToken(self::STRATOSPHERIC_BIRDS, "hand_" . self::FIRST);
+        $this->assertSame(MA_ERR_COST, $this->game->playability(self::FIRST, self::STRATOSPHERIC_BIRDS), "3 floaters and 2 are 11");
+
+        $this->setTrackers(["m_" . self::FIRST => 3]);
+        $this->respond(self::FIRST, "card", self::STRATOSPHERIC_BIRDS);
+        $this->respond(self::FIRST, "nm", "3resFloater3m");
+        $this->assertLocation("tableau_" . self::FIRST, self::STRATOSPHERIC_BIRDS);
+        $this->assertSame(0, $this->countResources(self::DIRIGIBLES));
+    }
+
+    public function testDirigiblesPayAllWhenBirdsTakeAnotherFloater(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 4);
+        $this->putFloaters(self::FLOATERS_NO_VENUS, 1);
+        $this->setTrackers(["v" => 12, "m_" . self::FIRST => 0]);
+        $this->play(self::STRATOSPHERIC_BIRDS);
+        $this->respond(self::FIRST, "nm", "4resFloater");
+
+        $this->assertSame([0, 0], [$this->countResources(self::DIRIGIBLES), $this->countResources(self::FLOATERS_NO_VENUS)]);
+    }
+
+    public function testDirigiblesActionAddsToAnyCard(): void {
+        $this->start();
+        $this->putFloaters(self::DIRIGIBLES, 0);
+        $this->putFloaters(self::FLOATERS_NO_VENUS, 0);
+        $this->respond(self::FIRST, "activate", self::DIRIGIBLES);
+        $this->respond(self::FIRST, "ores(Floater)", self::FLOATERS_NO_VENUS);
+
+        $this->assertSame(1, $this->countResources(self::FLOATERS_NO_VENUS));
     }
 
     public function testMaxwellBaseAddsToAnotherVenusCard(): void {
@@ -136,6 +228,11 @@ final class Campaign_VenusCardsTest extends AbstractCampaignTestCase {
     private function play(string $card): void {
         $this->game->tokens->moveToken($card, "hand_" . self::FIRST);
         $this->respond(self::FIRST, "card", $card);
+    }
+
+    private function putFloaters(string $card, int $count): void {
+        $this->putInPlay(self::FIRST, $card);
+        for ($i = 0; $i < $count; $i++) $this->game->tokens->moveToken($this->game->createPlayerResource(self::FIRST), $card);
     }
 
     private function countResources(string $card): int {

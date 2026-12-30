@@ -12,6 +12,8 @@ final class Campaign_CardResourcePaymentTest extends AbstractCampaignTestCase {
     private const GREENHOUSES = "card_main_96";
     /** Costs 6, Science and Space tags, no requirement */
     private const TRANS_NEPTUNE_PROBE = "card_main_84";
+    private const HELION = "card_corp_4";
+    private const POWER_PLANT_PROJECT = "card_stanproj_2";
 
     protected function setUp(): void {
         parent::setUp();
@@ -41,6 +43,39 @@ final class Campaign_CardResourcePaymentTest extends AbstractCampaignTestCase {
 
         $this->assertTrackers(self::FIRST, ["m" => 6]);
         $this->assertSame(1, $this->game->tokens->countTokensInLocation(self::PSYCHROPHILES));
+    }
+
+    public function testMicrobesWithSteel(): void {
+        $this->addMicrobes(self::FIRST, self::PSYCHROPHILES, 2);
+        $this->setTrackers(["m_" . self::FIRST => 10, "s_" . self::FIRST => 1]);
+        $this->respond(self::FIRST, "card", self::GREENHOUSES);
+        $offers = ["payment", "1s4m", "2resMicrobe2m", "1s2resMicrobe", "6m"];
+        $this->assertEqualsCanonicalizing($offers, $this->getTargets(self::FIRST, "nm"));
+        $this->respond(self::FIRST, "nm", "1s2resMicrobe");
+
+        $this->assertTrackers(self::FIRST, ["m" => 10, "s" => 0]);
+        $this->assertSame(0, $this->game->tokens->countTokensInLocation(self::PSYCHROPHILES));
+    }
+
+    public function testMicrobesWithHeatOfHelion(): void {
+        $this->putInPlay(self::FIRST, self::HELION);
+        $this->addMicrobes(self::FIRST, self::PSYCHROPHILES, 1);
+        $this->setTrackers(["m_" . self::FIRST => 1, "h_" . self::FIRST => 5]);
+        $this->respond(self::FIRST, "card", self::GREENHOUSES);
+        $payment = ["resMicrobe" => 1, "m" => 1, "h" => 3];
+        $this->respondWith(self::FIRST, "nm", ["target" => "payment", "payment" => $payment]);
+
+        $this->assertTrackers(self::FIRST, ["m" => 0, "h" => 2]);
+        $this->assertSame(0, $this->game->tokens->countTokensInLocation(self::PSYCHROPHILES));
+    }
+
+    public function testMicrobesDoNotPayForStandardProjects(): void {
+        $this->addMicrobes(self::FIRST, self::PSYCHROPHILES, 20);
+        $this->setTrackers(["m_" . self::FIRST => 10]);
+        $this->assertNotContains(self::POWER_PLANT_PROJECT, $this->getTargets(self::FIRST, "stan"), "costs 11");
+
+        $this->setTrackers(["m_" . self::FIRST => 11]);
+        $this->assertContains(self::POWER_PLANT_PROJECT, $this->getTargets(self::FIRST, "stan"));
     }
 
     public function testMoreMicrobesThanOnTheCardAreRefused(): void {

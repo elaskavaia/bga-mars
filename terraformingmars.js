@@ -7978,6 +7978,10 @@ var VenusExpansion = /** @class */ (function () {
             return _this.getGainsHtml(_this.getItemHtml("venus_scale")) + _this.getProductionHtml(_this.getItemHtml("pm") + _this.getPerHtml("tagVenus"));
         };
         renders.customcard_effect_258 = function () { return "".concat(_this.getItemHtml("tagVenus"), "<div class=\"effect_separator\">:</div>").concat(_this.getItemHtml("m", -2)); };
+        renders.customcard_action_222 = function () {
+            return "<div class=\"groupline\">".concat(_this.getItemHtml(":")).concat(_this.getItemHtml("ores_Floater"), "</div>") +
+                "<div class=\"groupline\">".concat(_this.getItemHtml("tagVenus"), "&nbsp;:&nbsp;").concat(_this.getItemHtml("res_Floater"), "&nbsp;=&nbsp;").concat(_this.getItemHtml("m", 3), "</div>");
+        };
         renders.customcard_action_251 = function () {
             return _this.getActionLinesHtml([_this.getItemHtml(":") + _this.getItemHtml("res"), "X&nbsp;" + _this.getItemHtml("res_Microbe") + _this.getItemHtml(":") + _this.getItemHtml("m", "3X")]);
         };

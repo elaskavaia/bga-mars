@@ -61,6 +61,9 @@ class VenusExpansion {
       this.getGainsHtml(this.getItemHtml("venus_scale")) + this.getProductionHtml(this.getItemHtml("pm") + this.getPerHtml("tagVenus"));
 
     renders.customcard_effect_258 = () => `${this.getItemHtml("tagVenus")}<div class="effect_separator">:</div>${this.getItemHtml("m", -2)}`;
+    renders.customcard_action_222 = () =>
+      `<div class="groupline">${this.getItemHtml(":")}${this.getItemHtml("ores_Floater")}</div>` +
+      `<div class="groupline">${this.getItemHtml("tagVenus")}&nbsp;:&nbsp;${this.getItemHtml("res_Floater")}&nbsp;=&nbsp;${this.getItemHtml("m", 3)}</div>`;
     renders.customcard_action_251 = () =>
       this.getActionLinesHtml([this.getItemHtml(":") + this.getItemHtml("res"), "X&nbsp;" + this.getItemHtml("res_Microbe") + this.getItemHtml(":") + this.getItemHtml("m", "3X")]);
 

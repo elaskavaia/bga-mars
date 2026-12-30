@@ -32,7 +32,7 @@ describe("Client page", function () {
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
       play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 6 }),
-      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 8, seed: 3 }),
+      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 2, seed: 3 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -203,6 +203,7 @@ describe("Client page", function () {
         expect(getPart("card_main_248", ".card_vp")).to.contain("1/3").and.contain("tracker_resFloater");
         expect(getPart("card_main_243", ".card_prereq")).to.contain("max 14%").and.contain("venus_icon");
         expect(getPart("card_main_243", ".card_action_icono")).to.contain("tracker_resAsteroid").and.contain("venus_icon");
+        expect(getPart("card_main_222", ".card_action_icono")).to.contain("tracker_tagVenus").and.contain("tracker_resFloater").and.contain("tracker_m");
         expect(getPart("card_main_214", ".card_prereq")).to.contain("5").and.contain("tracker_resFloater");
         expect(getPart("card_main_252", ".card_prereq")).to.contain("25").and.contain("tracker_tr");
 

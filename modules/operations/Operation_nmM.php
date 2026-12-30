@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 define("MA_RES_MICROBE", "resMicrobe");
+define("MA_RES_FLOATER", "resFloater");
 // ops like nmu and nms - pay with titanium/ pay with steal
 class Operation_nmM extends AbsOperation {
     public function __construct(string $type, array $opinfo, PGameXBody $game) {
@@ -134,6 +135,12 @@ class Operation_nmM extends AbsOperation {
                 return $num;
             }
             return 0;
+        } elseif ($type == MA_RES_FLOATER) {
+            //222|Dirigibles
+            $num = $this->game->tokens->countTokensInLocation("card_main_222");
+            // Stratospheric Birds also cost a floater, it cannot be spent twice
+            $isLastNeeded = $this->getContext() == "card_main_249" && $this->game->getCountOfResOnCards($this->color, "Floater") == $num;
+            return $isLastNeeded ? max(0, $num - 1) : $num;
         } else {
             $typecount = $this->game->getTrackerValue($this->color, $type);
         }
@@ -277,6 +284,8 @@ class Operation_nmM extends AbsOperation {
     function doPayWithResource($color, $type, $ut) {
         if ($type == MA_RES_MICROBE) {
             $this->game->executeImmediately($color, "nres", $ut, "card_main_P39");
+        } elseif ($type == MA_RES_FLOATER) {
+            $this->game->executeImmediately($color, "nres", $ut, "card_main_222");
         } else {
             $this->game->effect_incCount($color, $type, -$ut);
         }
@@ -311,6 +320,12 @@ class Operation_nmM extends AbsOperation {
                 $types[] = MA_RES_MICROBE;
             } // resources
         }
+        if ($this->game->playerHasCard($color, "card_main_222")) {
+            //222|Dirigibles
+            if (strstr($tags, "Venus")) {
+                $types[] = MA_RES_FLOATER;
+            }
+        }
 
         $types[] = "m";
         // heat is last choice
@@ -341,7 +356,10 @@ class Operation_nmM extends AbsOperation {
         }
         if ($type == MA_RES_MICROBE) {
             return 2;
-        } // for now only microbes
+        }
+        if ($type == MA_RES_FLOATER) {
+            return 3;
+        }
         if ($type == "s" || $type == "u") {
             $er = $this->game->getTrackerValue($this->color, "er$type");
             return $er;
