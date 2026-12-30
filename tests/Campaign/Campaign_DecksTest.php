@@ -10,6 +10,7 @@ final class Campaign_DecksTest extends AbstractCampaignTestCase {
     private const CORPORATE = ["main Corporate" => 71, "corp Corporate" => 2];
     private const PRELUDE = ["main Prelude" => 7, "prelude Prelude" => 35];
     private const COLONIES = ["main Colonies" => 49];
+    private const VENUS = ["main Venus" => 49];
 
     public static function provideOptions(): array {
         $corporateEra = self::BASIC + self::CORPORATE;
@@ -17,13 +18,20 @@ final class Campaign_DecksTest extends AbstractCampaignTestCase {
         return [
             "standard game" => [2, ["corporate_era" => 0], self::BASIC],
             "standard game with expansions" => [2, ["corporate_era" => 0, "prelude" => 1, "colonies" => 1], self::BASIC + $expansions],
-            "all expansions" => [2, ["prelude" => 1, "colonies" => 1], $corporateEra + $expansions],
+            "prelude and colonies" => [2, ["prelude" => 1, "colonies" => 1], $corporateEra + $expansions],
             "corporate era" => [2, [], $corporateEra],
             "solo is always corporate era" => [1, ["corporate_era" => 0], $corporateEra],
             "prelude" => [2, ["prelude" => 1], $corporateEra + self::PRELUDE + ["corp Prelude" => 5]],
             "prelude without corporations" => [2, ["prelude" => 1, "prelude_corps" => 1], $corporateEra + self::PRELUDE],
             "colonies" => [2, ["colonies" => 1], $corporateEra + self::COLONIES + ["corp Colonies" => 5]],
             "colonies without corporations" => [2, ["colonies" => 1, "colonies_corps" => 1], $corporateEra + self::COLONIES],
+            "venus" => [2, ["venus" => 1], $corporateEra + self::VENUS + ["corp Venus" => 5]],
+            "venus without corporations" => [2, ["venus" => 1, "venus_corps" => 1], $corporateEra + self::VENUS],
+            "all expansions, only venus without corporations" => [
+                2,
+                ["prelude" => 1, "colonies" => 1, "venus" => 1, "venus_corps" => 1],
+                $corporateEra + $expansions + self::VENUS
+            ],
         ];
     }
 

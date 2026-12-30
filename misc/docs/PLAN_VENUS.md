@@ -8,7 +8,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
 - [ ] Graphics
   - [x] Request the art (Victoria did), waiting for the files
   - [ ] Replace the placeholders
-- [ ] Venus parameter, option and setup
+- [x] Venus parameter, option and setup
   - [x] Game option, Venus material only in Venus games
   - [x] Venus scale: operation `v`, bonuses at 8% and 16%
   - [x] Air Scrapping standard project
@@ -19,7 +19,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] Hoverlord milestone and Venuphile award, at the sides of the Venus board in both themes. Backup plan if that does
         not work out: standing on the upper edge of the milestones and awards strip, never over the headlines
   - [x] World Government option
-  - [ ] Venus corporations option, with the corporations
+  - [x] Venus corporations option, with the corporations
 - [x] World Government
   - [x] End of generation stops for the choice of the first player: operation `gov`, then `solar` does the rest
   - [x] Parameter and ocean without rewards, triggers still work. The ocean at 0 C and the temperature step at 8% oxygen
@@ -35,12 +35,13 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] Corroder Suits, Maxwell Base: `oresVenus`
   - [x] Comet for Venus: `nm_AnyVenus`
   - [x] Viron: `reactivate`
-- [ ] Shared code changes: 6 projects, 4 corporations
+- [x] Shared code changes: 6 projects, 4 corporations
   - [x] Dirigibles: next to Psychrophiles in `Operation_nmM`, two cards do not need a general solution
   - [x] Luxury Foods, Mining Quota, Omnicourt, Sister Planet Support, Solarnet: a wild tag is only one of several different tags
   - [x] Aphrodite: event `raise_v`, `effect_increaseParam` sends one for every parameter
   - [x] Morning Star Inc.: event `onPre_delta_v`, every requirement sends one for its parameter next to `onPre_delta`
   - [x] Celestic: `draw(Floater)` finds the floater icon, which is not a tag
+  - [x] Manutech: event `raise_ps` and so on, `effect_incProduction` sends one for every production
 - [ ] Client
   - [x] Look of the corporations until the art comes: name, texts and tag on a plain card. The tag and the logo are in
     `Venus.scss` for each corporation. Victory points are only in the tooltip

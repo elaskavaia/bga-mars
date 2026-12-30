@@ -213,6 +213,30 @@
     "level": "additional",
     "default": 0
   },
+  "113": {
+    "name": "Venus Next: Corporations",
+    "$varname": "venus_corps",
+    "values": {
+      "0": {
+        "name": "Include",
+        "description": "Include Venus Next corporations when Venus Next expansion is selected"
+      },
+      "1": {
+        "name": "Exclude",
+        "description": "Do not include Venus Next corporations even when Venus Next expansion is selected",
+        "tmdisplay": "No Venus Next Corporations"
+      }
+    },
+    "displaycondition": [
+      {
+        "type": "otheroption",
+        "id": 111,
+        "value": [1]
+      }
+    ],
+    "level": "additional",
+    "default": 0
+  },
   "105": {
     "name": "Live Scoring",
     "$varname": "live_scoring",

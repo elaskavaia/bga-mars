@@ -75,18 +75,13 @@ abstract class PGameXBody extends PGameMachine {
             $prelude = $this->isPreludeVariant();
             $colonies = $this->isColoniesVariant();
             if ($prelude && $this->isPreludeCorpsExcluded()) {
-                foreach ($this->token_types as $id => $info) {
-                    if (startsWith($id, "card_corp_") && array_get($info, "deck") == "Prelude") {
-                        $this->tokens->moveToken($id, "limbo", 0);
-                    }
-                }
+                $this->excludeCorporations("Prelude");
             }
             if ($colonies && $this->isColoniesCorpsExcluded()) {
-                foreach ($this->token_types as $id => $info) {
-                    if (startsWith($id, "card_corp_") && array_get($info, "deck") == "Colonies") {
-                        $this->tokens->moveToken($id, "limbo", 0);
-                    }
-                }
+                $this->excludeCorporations("Colonies");
+            }
+            if ($this->isVenusVariant() && $this->isVenusCorpsExcluded()) {
+                $this->excludeCorporations("Venus");
             }
             if ($prelude) {
                 $this->tokens->shuffle("deck_prelude");
@@ -359,6 +354,18 @@ abstract class PGameXBody extends PGameMachine {
 
     function isColoniesCorpsExcluded() {
         return $this->getGameStateValue("var_colonies_corps") == 1;
+    }
+
+    function isVenusCorpsExcluded() {
+        return $this->bga->tableOptions->get(113) === 1;
+    }
+
+    private function excludeCorporations(string $deck): void {
+        foreach ($this->token_types as $id => $info) {
+            if (startsWith($id, "card_corp_") && array_get($info, "deck") == $deck) {
+                $this->tokens->moveToken($id, "limbo", 0);
+            }
+        }
     }
 
     function isDraftVariant() {
