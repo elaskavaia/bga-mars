@@ -2868,10 +2868,8 @@ abstract class PGameXBody extends PGameMachine {
         $i = 0;
         foreach ($scores as $color => $res) {
             $player_id = $this->getPlayerIdByColor($color);
-            $this->scoreTableSet($table, $player_id, $score_category, $award, "place", $place);
             if ($lastres !== null && $lastres != $res) {
                 $place += 1;
-                $this->scoreTableSet($table, $player_id, $score_category, $award, "place", $place);
                 if ($place == 2) {
                     if ($this->getPlayersNumber() == 2) {
                         $note = clienttranslate("second place is not awarded for 2 player game");
@@ -2900,6 +2898,7 @@ abstract class PGameXBody extends PGameMachine {
             } else {
                 break;
             }
+            $this->scoreTableSet($table, $player_id, $score_category, $award, "place", $place);
             $this->scoreTableVp($table, $player_id, $score_category, $award, $points);
 
             if ($commit) {

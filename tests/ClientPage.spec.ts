@@ -201,6 +201,23 @@ describe("Client page", function () {
         expect(page.errors).to.deep.equal([]);
       });
 
+      it("shows medals only to players who get points for the award", () => {
+        page.game.onShowAwardsProgress(false);
+        let withoutMedal = 0;
+        for (const award of [1, 2, 3, 4, 5].map((num) => `award_${num}`)) {
+          const isOpen = getElement(`scorecell_x_${award}`).textContent.trim() != "All Claimed";
+          const cells = Object.values<any>(server.players).map(({ color }) => getElement(`scorecell_${color}_${award}`));
+          const counts = cells.map(({ dataset }: any) => Number(dataset.value));
+          const [first, second] = Array.from(new Set(counts)).sort((a, b) => b - a);
+          const isSecondAwarded = cells.length > 2 && counts.filter((count) => count == first).length == 1;
+          const expected = counts.map((count) => (!isOpen ? 0 : count == first ? 1 : count == second && isSecondAwarded ? 2 : 0));
+          const shown = cells.map(({ dataset }: any) => Number(dataset.position) || 0);
+          expect(shown, `${award} with ${counts}`).to.deep.equal(expected);
+          if (isOpen) withoutMedal += expected.filter((place) => !place).length;
+        }
+        expect(withoutMedal, "everybody gets points for every award in this game, it needs another seed").to.be.above(0);
+      });
+
       it("is the same after all updates as after a reload", () => expectSameAfterUpdates(name, page, PARAMETERS));
 
       it("has nothing of Venus", () => {
