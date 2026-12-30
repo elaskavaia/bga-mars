@@ -57,8 +57,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] City areas: the art has no names. Luna and Dawn City are next to the Moon and Mercury in the picture, the order of
     Stratopolis and Maxwell Base is from the open source version
   - [x] Icons, requirements and tooltips of the 39 simple cards
-  - [ ] Icons, requirements and tooltips of the other cards. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
-    more with an icon for `v`
+  - [ ] Icons, requirements and tooltips of the other cards
 - [ ] Bugs of the existing game in [TODO_VENUS.md](TODO_VENUS.md), on `main`
 
 ## Ground rules

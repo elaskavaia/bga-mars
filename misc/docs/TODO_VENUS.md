@@ -32,9 +32,8 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
   pages of all other players until it is played or they reload. `getPlaceRedirect` in
   GameXBody.ts returns `nop` for the hand of another player, so the card stays in `#reveal`. It should go to `limbo`.
   After the fix, remove the exception for `reveal` in ClientPage.spec.ts.
-* [ ] Requirement of Urban Decomposers (C48), 1 colony and 1 city, is shown as pieces of HTML with random icons.
-  `parsePrereqToHTML` calls itself for a nested requirement, then `parseActionsToHTML` replaces letters like `s` and
-  `p` with icons inside of the HTML it got back. A key `v` for Venus in `CustomRenders.parses` makes it worse.
+* [ ] Pioneer Settlement (C29), digital theme: the frame of the requirement is red, but "max 1" is missing. The art has no
+  text there, and `.prereq_content` is hidden for all Colonies cards. The cardboard art has it printed.
 * [ ] `getCountOfUniqueTags` allows one tag type too many in games without Venus: with all 10 types and a wild tag it
   returns 11. `tagVenus` in tracker_material.csv counts as a type in every game.
 * [ ] A corporation with a mandatory first action (`a1`) that passes instead never gets it. By RULES_FAQ.md it is then the
