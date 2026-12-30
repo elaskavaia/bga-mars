@@ -477,6 +477,19 @@ abstract class PGameXBody extends PGameMachine {
         $this->effect_moveCard($color, $card_id, "discard_main", 0);
     }
 
+    /** Next cards of the deck: $skip cards that do not match, one that does, then the same again. */
+    function debug_stackDeck(string $tag = "Space", int $skip = 25) {
+        $cards = array_keys($this->tokens->getTokensInLocation("deck_main"));
+        $matching = array_values(array_filter($cards, fn($card) => $this->hasTag($card, $tag)));
+        $others = array_values(array_diff($cards, $matching));
+        $this->userAssertTrue("Not enough cards in the deck", count($matching) >= 2 && count($others) >= $skip * 2);
+        $next = [...array_slice($others, 0, $skip), $matching[0], ...array_slice($others, $skip, $skip), $matching[1]];
+        $top = $this->tokens->getExtremePosition(true, "deck_main");
+        foreach (array_reverse($next) as $index => $card) {
+            $this->tokens->moveToken($card, "deck_main", $top + 1 + $index);
+        }
+    }
+
     function debug_op(string $type) {
         $color = $this->getCurrentPlayerColor();
         $this->machine->interrupt();
@@ -1492,13 +1505,12 @@ abstract class PGameXBody extends PGameMachine {
 
         $this->effect_moveCard($color, $card_id, "reveal", MA_CARD_STATE_SELECTED);
 
-        $tags = $this->getRulesFor($card_id, "tags", "");
         $args = ["tag_name" => $tag_name];
         if ($showWarning) {
             $args += ["_notifType" => "message_warning"];
         }
         $this->giveExtraTime($this->getPlayerIdByColor($color)); // compensate for reveal time
-        if (strstr($tags, $tag_name)) {
+        if ($this->hasTag($card_id, $tag_name)) {
             $this->notifyMessageWithTokenName(
                 clienttranslate('${player_name} reveals ${token_name}: it has a ${tag_name} tag'),
                 $card_id,
