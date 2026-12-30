@@ -138,6 +138,7 @@ class VenusExpansion {
     if (what == "v") return mode == "min" ? _("Requires Venus $v%.") : _("Venus must be $v% or lower.");
     if (what == "tr") return _("Requires that you have at least $v TR.");
     if (what == "tagVenus tagEarth tagJovian") return _("Requires Venus, Earth and Jovian tags.");
+    if (what == "tagVenus tagEarth") return _("Requires Venus and Earth tags.");
     return "";
   }
 

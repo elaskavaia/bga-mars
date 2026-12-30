@@ -280,6 +280,7 @@ describe("Client page", function () {
       };
       expect(getRequirement("card_main_227")).to.contain("Requires Venus 10%.");
       expect(getRequirement("card_main_239")).to.contain("Requires Venus, Earth and Jovian tags.");
+      expect(getRequirement("card_main_244")).to.contain("Requires Venus and Earth tags.");
       expect(getRequirement("card_main_243")).to.contain("Venus must be 14% or lower.");
       expect(getRequirement("card_main_252")).to.contain("Requires that you have at least 25 TR.");
       const cards = Object.values<any>(page.game.gamedatas.token_types).filter(({ deck, pre }) => deck == "Venus" && pre);

@@ -36,7 +36,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] Comet for Venus: `nm_AnyVenus`
 - [ ] Shared code changes: 6 projects, 3 corporations
   - [x] Dirigibles: next to Psychrophiles in `Operation_nmM`, two cards do not need a general solution
-  - [x] Mining Quota: a wild tag is only one of several different tags
+  - [x] Luxury Foods, Mining Quota, Omnicourt, Sister Planet Support, Solarnet: a wild tag is only one of several different tags
 - [ ] Client
   - [x] Standard projects panel from the printed card, with rows for a colony and Buffer Gas
     - [x] "17: build colony" that is printed on the colonies tile does the same as the panel
@@ -165,7 +165,7 @@ Watch out for:
 
 ### 3. Shared code change (6 projects, 3 corporations)
 
-- 237 Luxury Foods, 239 Mining Quota (done), 241 Omnicourt, 244 Sister Planet Support, 245 Solarnet: need several
+- 237 Luxury Foods, 239 Mining Quota, 241 Omnicourt, 244 Sister Planet Support, 245 Solarnet (done): need several
   different tags, and one wild tag is only one of them. Their `pre` adds `tagWild` itself, as card 135 does, see
   `isDifferentTagsRequired`. Every new combination of tags needs its text in `VenusExpansion.getRequirementText`
 - 222 Dirigibles: floaters as payment, `Operation_nmM` hardcodes Psychrophiles. 249 Stratospheric Birds also cost a

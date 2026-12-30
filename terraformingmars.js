@@ -8077,6 +8077,8 @@ var VenusExpansion = /** @class */ (function () {
             return _("Requires that you have at least $v TR.");
         if (what == "tagVenus tagEarth tagJovian")
             return _("Requires Venus, Earth and Jovian tags.");
+        if (what == "tagVenus tagEarth")
+            return _("Requires Venus and Earth tags.");
         return "";
     };
     /** The cardboard theme has a picture for every card, there are none for Venus yet */

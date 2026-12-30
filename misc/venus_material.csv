@@ -122,11 +122,15 @@ tagVenus|Count of Venus tags
 234|Jet Stream Microscrappers|2||(nu:2res)/(2nres:v)||12||Venus|0|||Spend 1 titanium to add 2 floaters to this card, or remove 2 floaters here to raise Venus 1 step.|||'holds' => 'Floater'
 235|Local Shading|2||res/(nres:pm)||4||Venus|0|||Add 1 floater to this card, or spend 1 floater here to raise your M€ production 1 step.|||'holds' => 'Floater'
 236|Luna Metropolis|1|counter(tagEarth)pm,city('Luna Metropolis')|||21||City Earth Space|2||Increase your M€ production 1 step for each Earth tag you have, including this. Place a city tile ON THE RESERVED AREA.
+237|Luxury Foods|1||||8|((((tagVenus>0) + (tagEarth>0)) + (tagJovian>0)) + tagWild) >= 3||2||Requires Venus, Earth and Jovian tags.
 238|Maxwell Base|2|npe,city('Maxwell Base')|oresVenus||18|v>=12|City Venus|3||Requires Venus 12%. Decrease your energy production 1 step. Place a city tile ON THE RESERVED AREA.|Add 1 resource to ANOTHER VENUS CARD.
 239|Mining Quota|1|2ps|||5|((((tagVenus>0) + (tagEarth>0)) + (tagJovian>0)) + tagWild) >= 3|Building|0||Requires Venus, Earth and Jovian tags. Increase your steel production 2 steps.
 240|Neutralizer Factory|1|v|||7|v>=10|Venus|0||Requires Venus 10%. Increase Venus 1 step.
+241|Omnicourt|1|2tr|||11|((((tagVenus>0) + (tagEarth>0)) + (tagJovian>0)) + tagWild) >= 3|Building|0||Requires Venus, Earth and Jovian tags. Increase your TR 2 steps.
 242|Orbital Reflectors|1|2v,2ph|||26||Space Venus|0||Raise Venus 2 steps. Increase your heat production 2 steps.
 243|Rotator Impacts|2||(6nmu:res)/(nres:v)||6|v<=14|Space|0||Venus must be 14% or lower.|Spend 6 M€ to add an asteroid resource to this card (TITANIUM MAY BE USED), or spend 1 resource from this card to increase Venus 1 step.|||'holds' => 'Asteroid'
+244|Sister Planet Support|1|3pm|||7|(((tagVenus>0) + (tagEarth>0)) + tagWild) >= 2|Venus Earth|0||Requires Venus and Earth tags. Increase your M€ production 3 steps.
+245|Solarnet|1|2draw|||7|((((tagVenus>0) + (tagEarth>0)) + (tagJovian>0)) + tagWild) >= 3||1||Requires Venus, Earth and Jovian tags. Draw 2 cards.
 246|Spin-Inducing Asteroid|3|2v|||16|v<=10|Event Space|0||Venus must be 10% or lower. Raise Venus 2 steps.
 247|Sponsored Academies|1|discard,3draw,drawOpp|||9||Science Earth|1||Discard 1 card from hand and THEN draw 3 cards. All OPPONENTS draw 1 card.
 248|Stratopolis|2|2pm,city('Stratopolis')|2ores(Floater,Venus)||22|tagScience>=2|City Venus|resCard/3||Requires 2 science tags. Increase your M€ production 2 steps. Place a city tile ON THE RESERVED AREA.|Add 2 floaters to ANY VENUS CARD.||1 VP per 3 floaters on this card.|'holds' => 'Floater'
