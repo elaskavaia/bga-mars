@@ -578,6 +578,8 @@ class GameTokens extends GameBasics {
 
         if (args.you) args.you = this.divYou(); // will replace ${you} with colored version
         args.You = this.divYou(); // will replace ${You} with colored version
+        // name of the operation on its button, the server does not always list it
+        if (args.name && !this.isMarkedForTranslation("name", args)) args.i18n = (args.i18n ?? []).concat("name");
 
         var keys = ["token_name", "token_divs", "token_names", "token_div", "token_div_count", "place_name", "undo_button"];
         for (var i in keys) {
