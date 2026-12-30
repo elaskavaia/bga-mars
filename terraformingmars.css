@@ -12510,7 +12510,21 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   color: #1b6fb5;
 }
 
-.card_corp_15::after {
+.corp_logo[data-corp=card_corp_18] {
+  background: none;
+}
+.corp_logo[data-corp=card_corp_18]::after {
+  content: "VIRON";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: calc(var(--card-width) * 0.15);
+  font-weight: bold;
+  color: #1b6fb5;
+}
+
+.card.venus_corp::after {
   content: "";
   position: absolute;
   top: 6%;
@@ -12518,6 +12532,10 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   width: calc(var(--card-width) * 0.13);
   aspect-ratio: 1;
   background: url(img/venus/tag.png) center/contain no-repeat;
+}
+
+.card.card_corp_18::after {
+  background: url(img/badges.png) -1000% 0/auto 100%;
 }
 
 .tracker_resAsteroid {

@@ -30,11 +30,11 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
     plain background instead of the art
   - [x] 4 city areas outside of Mars, the cards that use them come later
   - [x] Asteroid resource, its icon is a drawn stand-in until there is art
-- [ ] New operations: 4 projects, 1 corporation
+- [x] New operations: 4 projects, 1 corporation
   - [x] Sponsored Academies: `drawOpp`
   - [x] Corroder Suits, Maxwell Base: `oresVenus`
   - [x] Comet for Venus: `nm_AnyVenus`
-  - [ ] Viron: `reactivate`
+  - [x] Viron: `reactivate`
 - [ ] Shared code changes: 6 projects, 4 corporations
   - [x] Dirigibles: next to Psychrophiles in `Operation_nmM`, two cards do not need a general solution
   - [x] Luxury Foods, Mining Quota, Omnicourt, Sister Planet Support, Solarnet: a wild tag is only one of several different tags
@@ -112,7 +112,7 @@ Still missing:
 
 ## Already in code
 
-- 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`, Celestic is done in `misc/venus_material.csv`
+- 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`, Celestic and Viron are done in `misc/venus_material.csv`
 - `tagVenus` tag type in `misc/tracker_material.csv`, its tracker is in `misc/venus_material.csv`
 - Card data for all 49 projects (213-261) and 5 corporations in `misc/other/data.txt`: cost, tags, requirements, effect text. Source unknown, check wording against the real cards
 
@@ -165,7 +165,7 @@ Watch out for:
 - 219 Corroder Suits, 238 Maxwell Base: add a resource of any type to a Venus card, one op for both
 - 218 Comet for Venus: M removal limited to players with a Venus tag
 - 247 Sponsored Academies: every opponent draws a card
-- Viron: reuse an action already used this generation
+- Viron (done): `reactivate` is `activate` for the cards already used this generation
 
 ### 3. Shared code change (6 projects, 4 corporations)
 

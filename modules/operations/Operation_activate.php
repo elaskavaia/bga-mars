@@ -22,12 +22,18 @@ class Operation_activate extends AbsOperation {
         return $this->game->createArgInfo($color, $keys, function ($color, $tokenId) use ($map) {
             $r = $this->game->getRulesFor($tokenId, 'a');
             if (!$r) return MA_ERR_NOTAPPLICABLE;
-            $info = $map[$tokenId];
-            if ($info['state'] == MA_CARD_STATE_ACTION_USED) return MA_ERR_ALREADYUSED;
-            if ($info['state'] == MA_CARD_STATE_ACTION_UNUSED_PRE) return MA_ERR_NOTAPPLICABLE;
+            $error = $this->getUsageError($tokenId, (int) $map[$tokenId]['state']);
+            if ($error) return $error;
             if ($this->game->isVoidSingle($r, $color, 1, "$tokenId:a")) return MA_ERR_ACTIONCOST;
             return 0;
         });
+    }
+
+    /** Why a card in this state cannot be activated, regardless of what its action costs */
+    protected function getUsageError(string $tokenId, int $state): int {
+        if ($state == MA_CARD_STATE_ACTION_USED) return MA_ERR_ALREADYUSED;
+        if ($state == MA_CARD_STATE_ACTION_UNUSED_PRE) return MA_ERR_NOTAPPLICABLE;
+        return MA_OK;
     }
 
     function getPrimaryArgType() {

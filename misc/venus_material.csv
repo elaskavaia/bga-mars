@@ -19,6 +19,7 @@ v|Increase Venus Scale
 gov|World Government Terraforming
 drawOpp|Every opponent draws a card
 oresVenus|Add resource to any card with a Venus tag
+reactivate|Activate Used Card
 #set ack=1
 nm_AnyVenus|Remove M€ (Any Player with a Venus tag)
 #set ack=
@@ -155,3 +156,4 @@ tagVenus|Count of Venus tags
 #set location=deck_corp
 #set type=card corp venus_corp eVenus
 15|Celestic|4||ores(Floater)||-42||Venus|resCard/3||You start with 42 M€. As your first action, reveal cards from the deck until you have revealed 2 cards with a floater icon on it. Take those 2 cards into hand, and discard the rest.|Add a floater to ANY card.||1 VP per 3 floaters on this card.|'holds' => 'Floater','a1'=>'2draw(Floater)'
+18|Viron|4||reactivate||-48||Microbe|0||You start with 48 M€.|Use a blue card action that has already been used this generation.

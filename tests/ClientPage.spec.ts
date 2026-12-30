@@ -69,7 +69,7 @@ describe("Client page", function () {
     const results = await Promise.allSettled([
       playRandomly("base", { options: { prelude: 1 }, seed: 15 }, { generation: 8 }),
       playRandomly("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, seed: 5 }, { generation: 5 }, CARDBOARD_THEME),
-      playRandomly("venus", { options: { venus: 1, colonies: 1 }, seed: 13 }, { generation: 4 }),
+      playRandomly("venus", { options: { venus: 1, colonies: 1 }, seed: 12 }, { generation: 4 }),
       playRandomly("venusTurn", { options: { venus: 1, colonies: 1 }, seed: 1 }, { moves: 2 }),
       play("solo", { players: 1 }),
       ...Object.entries(REPORTED_BUTTONS).map(([name, { operation }]) =>

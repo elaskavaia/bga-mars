@@ -5123,6 +5123,11 @@ $this->token_types = [
   'num' => 'oresVenus',
   'name' => clienttranslate('Add resource to any card with a Venus tag'),
 ],
+ 'op_reactivate' => [  //
+  'type' => 'reactivate',
+  'num' => 'reactivate',
+  'name' => clienttranslate('Activate Used Card'),
+],
  'op_nm_AnyVenus' => [  //
   'type' => 'nm_AnyVenus',
   'ack' => 1,
@@ -6085,6 +6090,22 @@ $this->token_types = [
   'text_action' => clienttranslate('Add a floater to ANY card.'),
   'text_vp' => clienttranslate('1 VP per 3 floaters on this card.'),
   'holds' => 'Floater','a1'=>'2draw(Floater)',
+],
+ 'card_corp_18' => [  //
+  'deck' => 'Venus',
+  'type' => 'card corp venus_corp eVenus',
+  'create' => 'single',
+  'location' => 'deck_corp',
+  'count' => 1,
+  'num' => 18,
+  'name' => clienttranslate('Viron'),
+  't' => 4,
+  'a' => 'reactivate',
+  'cost' => -48,
+  'tags' => 'Microbe',
+  'vp' => 0,
+  'text' => clienttranslate('You start with 48 M€.'),
+  'text_action' => clienttranslate('Use a blue card action that has already been used this generation.'),
 ],
     /* --- gen php end venus_material --- */
 

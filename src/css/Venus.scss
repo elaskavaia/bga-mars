@@ -471,22 +471,24 @@ $panel-height: 952;
   }
 }
 
-.corp_logo[data-corp="card_corp_15"] {
-  background: none;
+@each $corporation, $name in (15: "CELESTIC", 18: "VIRON") {
+  .corp_logo[data-corp="card_corp_#{$corporation}"] {
+    background: none;
 
-  &::after {
-    content: "CELESTIC";
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    font-size: calc(var(--card-width) * 0.15);
-    font-weight: bold;
-    color: #1b6fb5;
+    &::after {
+      content: $name;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+      font-size: calc(var(--card-width) * 0.15);
+      font-weight: bold;
+      color: #1b6fb5;
+    }
   }
 }
 
-.card_corp_15::after {
+.card.venus_corp::after {
   content: "";
   position: absolute;
   top: 6%;
@@ -494,6 +496,10 @@ $panel-height: 952;
   width: calc(var(--card-width) * 0.13);
   aspect-ratio: 1;
   background: url(img/venus/tag.png) center / contain no-repeat;
+}
+
+.card.card_corp_18::after {
+  background: url(img/badges.png) -1000% 0 / auto 100%;
 }
 
 // stand-in until there is art: a grey rock on black
