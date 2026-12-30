@@ -495,3 +495,67 @@
 .mfull .button_display_colonies_layout {
     display: none;
 }
+
+// the icons of project cards, which the art has in the full view
+.icon_trade {
+    width: var(--resourcesize);
+    aspect-ratio: 393 / 324;
+    background: url(img/colonies/trade.png) center / contain no-repeat;
+}
+
+// a resource that only a card with this tag can get
+%tag_target {
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: -25%;
+        right: -25%;
+        width: 60%;
+        aspect-ratio: 1;
+    }
+}
+
+.jovian_target {
+    @extend %tag_target;
+
+    &::after {
+        background: url(img/badges.png) -600% 0 / 1300% 100%;
+    }
+}
+
+// one line for each choice
+%action_lines {
+    flex-direction: column;
+
+    .card_icono {
+        height: fit-content;
+    }
+}
+
+.mcompact .cardstack[data-currentview="1"] .card.colo_main {
+    .card_outer_action {
+        left: 2.8%;
+        width: 94.7%;
+        height: fit-content;
+        font-size: calc(var(--card-width) * 0.075);
+
+        & > .card_action {
+            display: flex;
+            height: fit-content;
+            background: url(img/cards_bg_2_blue_action_texture.jpg) 0 0 / 100% 100%;
+        }
+    }
+
+    .card_action_icono:has(.groupline) {
+        @extend %action_lines;
+    }
+
+    // the longest line, "OR" is longer in other languages
+    &.card_main_C03 .groupline {
+        --resourcesize: calc(var(--card-width) * 0.09);
+        font-size: calc(var(--card-width) * 0.06);
+        white-space: nowrap;
+    }
+}

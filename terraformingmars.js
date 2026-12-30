@@ -1768,6 +1768,91 @@ function dragLeaveHandler(event) {
     event.preventDefault();
     event.currentTarget.classList.remove("over");
 }
+/** Building blocks for the icons of cards that CustomRenders cannot make from the rule alone */
+var CardIcons = /** @class */ (function () {
+    function CardIcons() {
+    }
+    /** Choice of actions and victory points for resources, for all cards of an expansion that have no icons of their own */
+    CardIcons.registerDeck = function (game, deck) {
+        var _this = this;
+        var _a, _b, _c, _d;
+        var _e;
+        var renders = CustomRenders;
+        var _loop_1 = function (id, card) {
+            if (card.deck != deck || !id.startsWith("card_main_"))
+                return "continue"; // a corporation can have the number of a project
+            if (((_b = (_a = card.expr) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b[0]) == "/") {
+                (_c = renders[_e = "customcard_action_".concat(card.num)]) !== null && _c !== void 0 ? _c : (renders[_e] = function () { return _this.getChoiceHtml.apply(_this, card.expr.a.slice(3).map(function (action) { return _this.getActionHtml(action); })); });
+            }
+            // e.g. resCard/3
+            if (String(card.vp).startsWith("resCard")) {
+                var count_1 = (_d = card.vp.split("/")[1]) !== null && _d !== void 0 ? _d : "";
+                renders["customcard_vp_".concat(card.num)] = function () { return "<div class=\"vp_qty\">1/".concat(count_1, "</div>") + _this.getItemHtml("res_".concat(card.holds)); };
+            }
+        };
+        for (var _i = 0, _f = Object.entries(game.gamedatas.token_types); _i < _f.length; _i++) {
+            var _g = _f[_i], id = _g[0], card = _g[1];
+            _loop_1(id, card);
+        }
+    };
+    CardIcons.getItemHtml = function (key, count, sign) {
+        if (count === void 0) { count = 1; }
+        if (sign === void 0) { sign = ""; }
+        var item = CustomRenders.getParse(key);
+        item.production = false; // getProductionHtml has the box
+        return (sign ? "<div class=\"plusminus\">".concat(sign, "</div>") : "") + this.getIconsHtml(item, count);
+    };
+    /** The number is before an icon that is not repeated, there 1 means nothing */
+    CardIcons.getIconsHtml = function (item, count) {
+        return CustomRenders.parseSingleItemToHTML(item, item.norepeat && count == 1 ? undefined : count);
+    };
+    CardIcons.getPerHtml = function () {
+        var _this = this;
+        var tags = [];
+        for (var _i = 0; _i < arguments.length; _i++) {
+            tags[_i] = arguments[_i];
+        }
+        return "&nbsp;/&nbsp;" + tags.map(function (tag) { return _this.getItemHtml(tag); }).join("");
+    };
+    CardIcons.getGainsHtml = function (content) {
+        return "<div class=\"card_icono icono_gains cnt_gains\"><div class=\"outer_gains\">".concat(content, "</div></div>");
+    };
+    CardIcons.getProductionHtml = function () {
+        var lines = [];
+        for (var _i = 0; _i < arguments.length; _i++) {
+            lines[_i] = arguments[_i];
+        }
+        var content = lines.map(function (line) { return "<div class=\"production_line cnt_gains\">".concat(line, "</div>"); }).join("");
+        return "<div class=\"card_icono icono_prod\"><div class=\"outer_production\">".concat(content, "</div></div>");
+    };
+    CardIcons.getEffectHtml = function (event, result) {
+        return "".concat(event, "<div class=\"effect_separator\">:</div>").concat(result);
+    };
+    CardIcons.getActionHtml = function (action) {
+        var _this = this;
+        var _a = action[0] == ":" ? action.slice(3) : [null, action], cost = _a[0], gain = _a[1];
+        var getItems = function (expr) {
+            var items = CustomRenders.parseExprItem(expr, 0);
+            return _this.getGainsHtml(items.map(function (item) { var _a; return _this.getIconsHtml(item, (_a = item.qty) !== null && _a !== void 0 ? _a : 1); }).join(""));
+        };
+        return (cost ? getItems(cost) : "") + this.getItemHtml(":") + getItems(gain);
+    };
+    CardIcons.getLinesHtml = function () {
+        var lines = [];
+        for (var _i = 0; _i < arguments.length; _i++) {
+            lines[_i] = arguments[_i];
+        }
+        return lines.map(function (line) { return "<div class=\"groupline\">".concat(line, "</div>"); }).join("");
+    };
+    CardIcons.getChoiceHtml = function () {
+        var actions = [];
+        for (var _i = 0; _i < arguments.length; _i++) {
+            actions[_i] = arguments[_i];
+        }
+        return this.getLinesHtml.apply(this, actions.map(function (action, index) { return (index ? _("OR") + "&nbsp;" : "") + action; }));
+    };
+    return CardIcons;
+}());
 var View;
 (function (View) {
     View[View["Hidden"] = 0] = "Hidden";
@@ -1815,7 +1900,7 @@ var CardStack = /** @class */ (function () {
             if (bin)
                 _this.game.showHiddenContent(bin.id, _("Pile contents"));
         });
-        var _loop_1 = function (i) {
+        var _loop_2 = function (i) {
             var layout = this_1.view_list[i];
             var buttonstr = "<div id=\"btn_switch_".concat(this_1.div_id, "_").concat(layout, "\" class=\"stack_btn switch_").concat(layout, "\">\n      <div id=\"ddl_icon_").concat(this_1.div_id, "_").concat(layout, "\" class=\"stack_ddl_icon\"></div><div class=\"stack_ddl_label\">").concat(this_1.getViewLabel(layout), "</div></div>");
             var laButton = dojo.place(buttonstr, "stack_dd_buttons_".concat(this_1.div_id));
@@ -1826,7 +1911,7 @@ var CardStack = /** @class */ (function () {
         };
         var this_1 = this;
         for (var i = 0; i < this.view_list.length; i++) {
-            _loop_1(i);
+            _loop_2(i);
         }
         $("stack_dd_buttons_".concat(this.div_id, "_close")).addEventListener("click", function (evt) {
             evt.stopPropagation();
@@ -1985,6 +2070,45 @@ var CardStack = /** @class */ (function () {
         return this.tableau_id;
     };
     return CardStack;
+}());
+/** Icons of the Colonies cards for the synthetic view, elsewhere the art has its own. Points for resources get a live counter in all views */
+var ColoniesExpansion = /** @class */ (function () {
+    function ColoniesExpansion() {
+    }
+    /** Has to run before the tokens are placed */
+    ColoniesExpansion.registerCardParts = function (game) {
+        var renders = CustomRenders;
+        var icons = CardIcons;
+        renders.parses.icon_trade = { classes: "icon_trade" };
+        renders.parses.res_Camp = { classes: "token_img tracker_resCamp" };
+        renders.parses.jovian_Floater = { classes: "token_img tracker_resFloater jovian_target", norepeat: true };
+        var arrow = icons.getItemHtml(":");
+        var trade = icons.getItemHtml("icon_trade");
+        var floater = icons.getItemHtml("res_Floater");
+        var jovianFloater = icons.getItemHtml("jovian_Floater");
+        renders.customcard_action_C03 = function () {
+            return icons.getChoiceHtml(arrow + floater, "".concat(floater).concat(arrow, "2").concat(icons.getItemHtml("u"), "/3").concat(icons.getItemHtml("e"), "/4").concat(icons.getItemHtml("h")));
+        };
+        renders.customcard_action_C19 = function () {
+            return icons.getChoiceHtml(arrow + jovianFloater, arrow + icons.getItemHtml("m") + icons.getPerHtml("res_Floater") + "*");
+        };
+        renders.customcard_action_C24 = function () {
+            return icons.getLinesHtml(icons.getEffectHtml(icons.getItemHtml("tagEarth"), icons.getItemHtml("res_Animal")), arrow + icons.getItemHtml("m") + icons.getPerHtml("res_Animal"));
+        };
+        renders.customcard_action_C44 = function () { return icons.getChoiceHtml(arrow + jovianFloater, floater + arrow + trade); };
+        renders.customcard_action_C45 = function () {
+            return icons.getChoiceHtml(arrow + icons.getItemHtml("jovian_Floater", 2), "X&nbsp;".concat(floater).concat(arrow, "X&nbsp;").concat(icons.getItemHtml("u")));
+        };
+        renders.customcard_effect_C07 = renders.customcard_effect_C35 = function () {
+            return icons.getLinesHtml(icons.getEffectHtml(trade, "-1&nbsp;".concat(icons.getItemHtml("q"))));
+        };
+        renders.customcard_effect_C36 = function () { return icons.getEffectHtml("", icons.getItemHtml("m", -1)); };
+        renders.customcard_effect_C41 = function () { return icons.getLinesHtml(icons.getEffectHtml(icons.getItemHtml("m", 20) + "*", icons.getItemHtml("draw"))); };
+        renders.customcard_effect_C46 = renders.customcard_effect_C47 = function () { return icons.getLinesHtml(icons.getEffectHtml(trade, "+1")); };
+        renders.customcard_effect_C49 = function () { return icons.getEffectHtml(icons.getItemHtml("tagSpace"), icons.getItemHtml("m", -4)); };
+        icons.registerDeck(game, "Colonies");
+    };
+    return ColoniesExpansion;
 }());
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -2247,7 +2371,7 @@ var CustomAnimation = /** @class */ (function () {
     };
     CustomAnimation.prototype.moveResources = function (tracker, qty) {
         return __awaiter(this, void 0, void 0, function () {
-            var trk_item, delay, mark, htm, singleDur, sequenceDur, _loop_2, this_2, i;
+            var trk_item, delay, mark, htm, singleDur, sequenceDur, _loop_3, this_2, i;
             var _this = this;
             return __generator(this, function (_a) {
                 if (!this.areAnimationsPlayed())
@@ -2264,7 +2388,7 @@ var CustomAnimation = /** @class */ (function () {
                 htm = '<div id="%t" class="resmover">' + CustomRenders.parseActionsToHTML(trk_item, mark) + "</div>";
                 singleDur = this.getWaitDuration(500);
                 sequenceDur = this.getWaitDuration(200);
-                _loop_2 = function (i) {
+                _loop_3 = function (i) {
                     var tmpid = "tmp_" + String(Math.random() * 1000000000);
                     var visiblenode = "";
                     if (dojo.style("gameaction_status_wrap", "display") != "none") {
@@ -2303,7 +2427,7 @@ var CustomAnimation = /** @class */ (function () {
                 };
                 this_2 = this;
                 for (i = 0; i < Math.abs(qty); i++) {
-                    _loop_2(i);
+                    _loop_3(i);
                 }
                 return [2 /*return*/, this.wait(Math.max(delay + singleDur, 900))]; // no more than 900ms to not cause timeout
             });
@@ -4170,6 +4294,8 @@ var GameXBody = /** @class */ (function (_super) {
             this.zoneHeight = 0;
             this.setupResourceFiltering();
             this.setupLocalSettings();
+            if (this.isColoniesExpansionEnabled())
+                ColoniesExpansion.registerCardParts(this);
             var mapnum = this.getMapNumber();
             if (this.isVenusExpansionEnabled())
                 VenusExpansion.setup(this);
@@ -4913,7 +5039,7 @@ var GameXBody = /** @class */ (function (_super) {
         var pc = this.createDivNode(prefDivId, "custom_pref " + prefDivId, pp);
         pc.setAttribute("data-pref-id", pref_id + "");
         pp.parentElement.classList.add("custom_pref_pp");
-        var _loop_3 = function (v) {
+        var _loop_4 = function (v) {
             var optionValue = pref.values[v];
             var option = this_3.createDivNode("".concat(prefDivId, "_v").concat(v), "custom_pref_option pref_".concat((_a = optionValue.cssPref) !== null && _a !== void 0 ? _a : ""), pc);
             option.setAttribute("value", v);
@@ -4932,7 +5058,7 @@ var GameXBody = /** @class */ (function (_super) {
         };
         var this_3 = this;
         for (var v in pref.values) {
-            _loop_3(v);
+            _loop_4(v);
         }
         return pc;
     };
@@ -6424,13 +6550,13 @@ var GameXBody = /** @class */ (function (_super) {
                     this.addActionButton("button_" + opId, _("Confirm") + " " + count, function () { return _this.sendActionResolve(opId, {}, opInfo); });
                 }
                 else {
-                    var _loop_4 = function (i) {
+                    var _loop_5 = function (i) {
                         this_4.addActionButton("button_".concat(opId, "_").concat(i), i, function () { return _this.sendActionResolveWithCount(opId, i); });
                     };
                     var this_4 = this;
                     // counter select stub for now
                     for (var i = from == 0 ? 1 : from; i < count; i++) {
-                        _loop_4(i);
+                        _loop_5(i);
                     }
                     if (count >= 1) {
                         this.addActionButton("button_" + opId + "_max", count + " (" + _("max") + ")", function () {
@@ -6857,7 +6983,7 @@ var GameXBody = /** @class */ (function (_super) {
         }
         var allSkip = true;
         var numops = [];
-        var _loop_5 = function (i) {
+        var _loop_6 = function (i) {
             var opIdS = sortedOps[i];
             var opId = parseInt(opIdS);
             var opInfo = operations[opId];
@@ -6906,7 +7032,7 @@ var GameXBody = /** @class */ (function (_super) {
         };
         var this_5 = this;
         for (var i = 0; i < sortedOps.length; i++) {
-            _loop_5(i);
+            _loop_6(i);
         }
         if (allSkip && !single) {
             this.addActionButtonColor("button_skip", _("Skip All"), function () { return _this.sendActionSkip.apply(_this, numops); }, "red");
@@ -6969,7 +7095,7 @@ var GameXBody = /** @class */ (function (_super) {
         if (!operations)
             return; // XXX
         var sortedOps = Object.keys(operations);
-        var _loop_6 = function (i) {
+        var _loop_7 = function (i) {
             var opIdS = sortedOps[i];
             var opId = parseInt(opIdS);
             var opInfo = operations[opId];
@@ -6983,7 +7109,7 @@ var GameXBody = /** @class */ (function (_super) {
         };
         var this_6 = this;
         for (var i = 0; i < sortedOps.length; i++) {
-            _loop_6(i);
+            _loop_7(i);
         }
     };
     GameXBody.prototype.addUndoButton = function () {
@@ -7994,7 +8120,7 @@ var VenusExpansion = /** @class */ (function () {
         renders.customcard_action_251 = function () {
             return _this.getActionLinesHtml([_this.getItemHtml(":") + _this.getItemHtml("res"), "X&nbsp;" + _this.getItemHtml("res_Microbe") + _this.getItemHtml(":") + _this.getItemHtml("m", "3X")]);
         };
-        var _loop_7 = function (card) {
+        var _loop_8 = function (card) {
             if (card.deck != "Venus")
                 return "continue";
             // one of each tag, only the server needs the expression
@@ -8005,13 +8131,13 @@ var VenusExpansion = /** @class */ (function () {
             }
             // victory points for resources on the card, i.e. resCard/3
             if (String(card.vp).startsWith("resCard")) {
-                var count_1 = (_d = card.vp.split("/")[1]) !== null && _d !== void 0 ? _d : "";
-                renders["customcard_vp_".concat(card.num)] = function () { return "<div class=\"vp_qty\">1/".concat(count_1, "</div>") + _this.getItemHtml("res_".concat(card.holds)); };
+                var count_2 = (_d = card.vp.split("/")[1]) !== null && _d !== void 0 ? _d : "";
+                renders["customcard_vp_".concat(card.num)] = function () { return "<div class=\"vp_qty\">1/".concat(count_2, "</div>") + _this.getItemHtml("res_".concat(card.holds)); };
             }
         };
         for (var _f = 0, _g = Object.values(game.gamedatas.token_types); _f < _g.length; _f++) {
             var card = _g[_f];
-            _loop_7(card);
+            _loop_8(card);
         }
     };
     VenusExpansion.getItemHtml = function (key, count, sign) {

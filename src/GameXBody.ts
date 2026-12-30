@@ -62,6 +62,7 @@ class GameXBody extends GameTokens {
 
       this.setupLocalSettings();
 
+      if (this.isColoniesExpansionEnabled()) ColoniesExpansion.registerCardParts(this);
       const mapnum = this.getMapNumber();
       if (this.isVenusExpansionEnabled()) VenusExpansion.setup(this);
       this.setupHexes(mapnum);

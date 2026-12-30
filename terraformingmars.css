@@ -4933,6 +4933,52 @@
   display: none;
 }
 
+.icon_trade {
+  width: var(--resourcesize);
+  aspect-ratio: 393/324;
+  background: url(img/colonies/trade.png) center/contain no-repeat;
+}
+
+.jovian_target {
+  position: relative;
+}
+.jovian_target::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  right: -25%;
+  width: 60%;
+  aspect-ratio: 1;
+}
+
+.jovian_target::after {
+  background: url(img/badges.png) -600% 0/1300% 100%;
+}
+
+.mcompact .cardstack[data-currentview="1"] .card.colo_main .card_action_icono:has(.groupline) {
+  flex-direction: column;
+}
+.mcompact .cardstack[data-currentview="1"] .card.colo_main .card_action_icono:has(.groupline) .card_icono {
+  height: fit-content;
+}
+
+.mcompact .cardstack[data-currentview="1"] .card.colo_main .card_outer_action {
+  left: 2.8%;
+  width: 94.7%;
+  height: fit-content;
+  font-size: calc(var(--card-width) * 0.075);
+}
+.mcompact .cardstack[data-currentview="1"] .card.colo_main .card_outer_action > .card_action {
+  display: flex;
+  height: fit-content;
+  background: url(img/cards_bg_2_blue_action_texture.jpg) 0 0/100% 100%;
+}
+.mcompact .cardstack[data-currentview="1"] .card.colo_main.card_main_C03 .groupline {
+  --resourcesize: calc(var(--card-width) * 0.09);
+  font-size: calc(var(--card-width) * 0.06);
+  white-space: nowrap;
+}
+
 .card_main_6 .card_action_line.card_action_text {
   display: none;
 }
@@ -11734,6 +11780,11 @@
 .mcompact .cardstack[data-currentview="1"] .stack_content .card[data-card-type="2"] {
   background-color: var(--card-background-blue);
   outline: 1px solid var(--card-outline-blue);
+}
+.mcompact .cardstack[data-currentview="1"] .stack_content .card[data-card-type="2"] .card_action {
+  box-sizing: border-box;
+  min-height: calc(var(--card-width) * 0.23);
+  padding: 3% 0;
 }
 .mcompact .cardstack[data-currentview="1"] .stack_content .card[data-card-type="1"] {
   background-color: var(--card-background-green);
