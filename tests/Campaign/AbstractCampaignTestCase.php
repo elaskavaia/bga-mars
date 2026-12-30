@@ -41,7 +41,7 @@ abstract class AbstractCampaignTestCase extends TestCase {
             $this->game->tokens->moveTokens($cards, "draw_$color");
         }
         foreach ($picks as $color => $cards) {
-            $this->respond($color, "setuppick", $cards);
+            $this->respond((string) $color, "setuppick", $cards); // PHP makes a number of 773300
         }
     }
 
