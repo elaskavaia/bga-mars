@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 (v261230-1733)
+
+- Awards: players with 0 or less can now place and score, this changes final scores (#220957)
+- Award medals only for players who score (#176090)
+- Fixed live score not updated after production
+- Fixed untranslated action buttons (#175525, #173665)
+
 ## 2026-12-28 (v261228-2027)
 
 - Fixed score showing only TR instead of total VP after page load or Undo when Live Scoring is on (#258477)
