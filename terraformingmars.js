@@ -3931,6 +3931,7 @@ var GameTokens = /** @class */ (function (_super) {
     };
     /** @Override */
     GameTokens.prototype.format_string_recursive = function (log, args) {
+        var _a;
         try {
             if (args.log_others !== undefined && this.player_id != args.player_id) {
                 log = args.log_others;
@@ -3940,6 +3941,9 @@ var GameTokens = /** @class */ (function (_super) {
                 if (args.you)
                     args.you = this.divYou(); // will replace ${you} with colored version
                 args.You = this.divYou(); // will replace ${You} with colored version
+                // name of the operation on its button, the server does not always list it
+                if (args.name && !this.isMarkedForTranslation("name", args))
+                    args.i18n = ((_a = args.i18n) !== null && _a !== void 0 ? _a : []).concat("name");
                 var keys = ["token_name", "token_divs", "token_names", "token_div", "token_div_count", "place_name", "undo_button"];
                 for (var i in keys) {
                     var key = keys[i];
