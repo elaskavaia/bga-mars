@@ -45,7 +45,8 @@ class Operation_discard extends AbsOperation {
         }
         $color = $this->color;
         $keys = array_keys($this->game->tokens->getTokensInLocation("hand_$color"));
-        return $keys;
+        // when it is checked if a card can be played it is still in hand, it cannot be discarded for itself
+        return array_values(array_diff($keys, [$this->getContext()]));
     }
 
     function requireConfirmation() {
