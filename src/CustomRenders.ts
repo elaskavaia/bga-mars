@@ -551,6 +551,7 @@ class CustomRenders {
 
   public static parsePrereqToText(pre: any, game: GameXBody) {
     if (!pre) return "";
+    if (pre[0] == "&") return `${this.parsePrereqToText(pre[1], game)} ${this.parsePrereqToText(pre[2], game)}`;
     let op = "";
     let what = "";
     let qty = 0;
@@ -599,6 +600,9 @@ class CustomRenders {
         break;
       case "all_city":
         ret = _("Requires $v cities in play.");
+        break;
+      case "city":
+        ret = qty == 1 ? _("Requires that you have a city tile.") : _("Requires $v city tiles.");
         break;
       default:
         if (what.startsWith("tag")) {

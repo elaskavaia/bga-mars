@@ -2909,6 +2909,8 @@ var CustomRenders = /** @class */ (function () {
     CustomRenders.parsePrereqToText = function (pre, game) {
         if (!pre)
             return "";
+        if (pre[0] == "&")
+            return "".concat(this.parsePrereqToText(pre[1], game), " ").concat(this.parsePrereqToText(pre[2], game));
         var op = "";
         var what = "";
         var qty = 0;
@@ -2963,6 +2965,9 @@ var CustomRenders = /** @class */ (function () {
                 break;
             case "all_city":
                 ret = _("Requires $v cities in play.");
+                break;
+            case "city":
+                ret = qty == 1 ? _("Requires that you have a city tile.") : _("Requires $v city tiles.");
                 break;
             default:
                 if (what.startsWith("tag")) {
