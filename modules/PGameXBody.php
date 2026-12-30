@@ -2565,6 +2565,7 @@ abstract class PGameXBody extends PGameMachine {
                 }
             }
         }
+        $this->notifyScoringUpdate(); // resources count for some awards
     }
 
     function effect_colonyProduction() {
