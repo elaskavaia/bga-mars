@@ -26,14 +26,10 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
   The client offers only the first one, so it takes a hand-made request.
 * [ ] Typos in colo_material.csv: Luna Governor (C20) "Earch", Impactor Swarm (C16) "Requries", Molecular Printing (C27)
   "fo each", Titan Floating Launch-Pad (C44) "foaters"
-* [ ] Colonies cards in the synthetic view of a stack (icons only), digital theme. The full view hides these icons, the art
-  has its own. Fix: own icons per card (`customcard_action_...`), as in VenusExpansion.ts
-  * Raw code instead of icons: C07, C19, C24, C35, C41, C44, C45, C46, C47, C49
-  * Two actions mixed into one line: Atmo Collectors (C03, also wider than the card), Red Spot Observatory (C32), Titan
-    Air-Scrapping (C43), and C19, C44, C45 of the list above. Martian Zoo (C24) has only the action, not the effect
-  * Sky Docks (C36) shows 1 instead of -1, Warp Drive (C49) 4 instead of -4
-  * Points shown as `*`: Jovian Lanterns (C18), Refugee Camps (C33), Sub-Zero Salt Fish (C42)
-  * No silver background behind the icons of blue cards
+* [ ] Synthetic view of a stack, digital theme: the preludes Ecology Experts (P10) and Excentric Sponsor (P11) show raw code
+  instead of icons, and the other preludes have an empty strip under the name
+* [ ] Tooltip of Refugee Camps (C33): "Victory Points: resCard". `text_vp` is empty in colo_material.csv, the text of the
+  card, "1 VP for each camp resource on this card.", belongs there
 * [ ] CEO's Favorite Project (149) played with no card to add to (`none`): a resource is moved to the location
   `none`, the log says "moves Resource into none" and the client reports an unknown place. Not counted anywhere, so
   no effect on the score. `Operation_acard149::effect` needs the same check for `none` as `Operation_ores`.
