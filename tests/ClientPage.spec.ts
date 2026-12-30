@@ -72,6 +72,7 @@ describe("Client page", function () {
       playRandomly("venus", { options: { venus: 1, colonies: 1 }, seed: 23 }, { generation: 4 }),
       playRandomly("venusTurn", { options: { venus: 1, colonies: 1 }, seed: 1 }, { moves: 2 }),
       play("solo", { players: 1 }),
+      play("venusAmazonis", { options: { venus: 1, map: 4 } }),
       ...Object.entries(REPORTED_BUTTONS).map(([name, { operation }]) =>
         play(name, { options: { colonies: 1 } }, [
           { endpoint: "debug_play", moves: 2 },
@@ -242,7 +243,18 @@ describe("Client page", function () {
 
     it("has a place on the scale for every value", () => {
       const css = fs.readFileSync("terraformingmars.css", "utf8");
-      for (let value = 0; value <= 30; value += 2) expect(css).to.contain(`#venus_board .tracker[data-state="${value}"]`);
+      for (let value = 0; value <= 30; value += 2) expect(css).to.contain(`\n#venus_board .tracker[data-state="${value}"]`);
+      for (let value = 0; value <= 33; value += value < 30 ? 2 : 1) {
+        expect(css).to.contain(`\n.map_4 #venus_board .tracker[data-state="${value}"]`);
+      }
+    });
+
+    it("has the longer scale only on Amazonis", () => {
+      const amazonis = loadPage(games.venusAmazonis("gamedatas"));
+      expect(amazonis.errors).to.deep.equal([]);
+      expect(amazonis.document.querySelector(".map_4 #venus_board #alt_tracker_v")).to.not.equal(null);
+      expect(amazonis.tooltips.tracker_v).to.contain("33%");
+      expect(page.tooltips.tracker_v).to.contain("30%").and.not.contain("33%");
     });
 
     it("counts Venus tags on both boards of a player", () => {

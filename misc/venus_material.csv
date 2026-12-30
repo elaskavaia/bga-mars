@@ -80,6 +80,13 @@ tagVenus|Count of Venus tags
 8|||draw||||||||||||'param'=>'v','value'=>8
 16|||tr||||||||||||'param'=>'v','value'=>16
 
+#Amazonis has a longer Venus board
+#set id=param_v_{num}@m4
+16|||colony
+22|||tr||||||||||||'param'=>'v','value'=>22
+#set id=tracker_{num}@m4
+v|||||||||||||||'max'=>33
+
 #standard project
 #set _tr=text
 #set id=card_stanproj_{num}

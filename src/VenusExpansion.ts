@@ -168,9 +168,11 @@ class VenusExpansion {
     return _("With Venus Next there is one more milestone and one more award, still only 3 milestones may be claimed and only 3 awards funded.");
   }
 
-  static getParameterTooltip() {
-    return _(
+  static getParameterTooltip(game: GameXBody) {
+    const text = _(
       "This global parameter starts with 0% and ends with 30%, each step is 2%. It gives terraform rating like the others, but it does not have to be at maximum to end the game."
     );
+    if (game.getMapNumber() != 4) return text;
+    return text + " " + _("On Amazonis it goes on to 33%, each step after 30% is 1%.");
   }
 }

@@ -53,7 +53,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
     - [x] Both themes: the whole printed board, `venus_board_0-30.png`, with a cube on the scale
     - [ ] Later, digital theme: no board picture, only the scale cut out of it and 4 city placeholders, as the main board
       has its oxygen scale and the areas of Phobos and Ganymede
-  - [ ] Amazonis has its own Venus board, up to 33%
+  - [x] Amazonis has its own Venus board, up to 33%: the last three steps are 1% each
   - [x] City areas: the art has no names. Luna and Dawn City are next to the Moon and Mercury in the picture, the order of
     Stratopolis and Maxwell Base is from the open source version
   - [x] Icons, requirements and tooltips of the 39 simple cards
@@ -90,8 +90,7 @@ Venus-related files we do have, in `~/Develop/bga/bga-assets/Mars`:
 - `Venus/VenusBoard` - collected from the Amazonis punchboard and the rulebook PDF:
   - `PunchboardVenusEXTRA_BG1.jpg`, `PunchboardVenusEXTRA_BG2.jpg` - originals, print quality
   - `venus_board_0-30.png` - normal board, bonus at 8 (card) and 16 (TR)
-  - `venus_board_0-33.png` - for Amazonis: longer scale, bonus at 8 (card), 16 (colony) and 22 (TR). Not used yet, all maps have
-    the normal one
+  - `venus_board_0-33.png` - for Amazonis: longer scale, bonus at 8 (card), 16 (colony) and 22 (TR)
   - Venus icon, Venus tag, floater, wild resource, Hoverlord, Venuphile - small, from the PDF
 - `Colonies/floater.png` - floater icon
 - `Venus/FireShot Capture 187 - TM Cards List - [ssimeonoff.github.io].pdf` - all 49 projects and 5 corporations, from a fan

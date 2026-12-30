@@ -5259,6 +5259,23 @@ $this->token_types = [
   'r' => 'tr',
   'param'=>'v','value'=>16,
 ],
+// #Amazonis has a longer Venus board
+ 'param_v_16@m4' => [  //
+  'deck' => 'Venus',
+  'num' => 16,
+  'r' => 'colony',
+],
+ 'param_v_22@m4' => [  //
+  'deck' => 'Venus',
+  'num' => 22,
+  'r' => 'tr',
+  'param'=>'v','value'=>22,
+],
+ 'tracker_v@m4' => [  //
+  'deck' => 'Venus',
+  'num' => 'v',
+  'max'=>33,
+],
 // #standard project
  'card_stanproj_9' => [  //
   'deck' => 'Venus',

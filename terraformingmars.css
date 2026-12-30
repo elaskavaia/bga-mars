@@ -12125,6 +12125,87 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   top: 32.891875%;
 }
 
+.map_4 #venus_board {
+  aspect-ratio: 3721/1222;
+  background-image: url(img/venus/board_amazonis.webp);
+}
+.map_4 #venus_board .tracker[data-state="0"] {
+  left: 8.67%;
+  top: 33.137%;
+}
+.map_4 #venus_board .tracker[data-state="2"] {
+  left: 13.305%;
+  top: 31.318%;
+}
+.map_4 #venus_board .tracker[data-state="4"] {
+  left: 17.94%;
+  top: 29.713%;
+}
+.map_4 #venus_board .tracker[data-state="6"] {
+  left: 22.575%;
+  top: 28.322%;
+}
+.map_4 #venus_board .tracker[data-state="8"] {
+  left: 27.21%;
+  top: 27.145%;
+}
+.map_4 #venus_board .tracker[data-state="10"] {
+  left: 31.845%;
+  top: 26.182%;
+}
+.map_4 #venus_board .tracker[data-state="12"] {
+  left: 36.48%;
+  top: 25.433%;
+}
+.map_4 #venus_board .tracker[data-state="14"] {
+  left: 41.115%;
+  top: 24.898%;
+}
+.map_4 #venus_board .tracker[data-state="16"] {
+  left: 45.75%;
+  top: 24.577%;
+}
+.map_4 #venus_board .tracker[data-state="18"] {
+  left: 50.385%;
+  top: 24.47%;
+}
+.map_4 #venus_board .tracker[data-state="20"] {
+  left: 55.02%;
+  top: 24.577%;
+}
+.map_4 #venus_board .tracker[data-state="22"] {
+  left: 59.655%;
+  top: 24.898%;
+}
+.map_4 #venus_board .tracker[data-state="24"] {
+  left: 64.29%;
+  top: 25.433%;
+}
+.map_4 #venus_board .tracker[data-state="26"] {
+  left: 68.925%;
+  top: 26.182%;
+}
+.map_4 #venus_board .tracker[data-state="28"] {
+  left: 73.56%;
+  top: 27.145%;
+}
+.map_4 #venus_board .tracker[data-state="30"] {
+  left: 78.195%;
+  top: 28.322%;
+}
+.map_4 #venus_board .tracker[data-state="31"] {
+  left: 82.83%;
+  top: 29.713%;
+}
+.map_4 #venus_board .tracker[data-state="32"] {
+  left: 87.465%;
+  top: 31.318%;
+}
+.map_4 #venus_board .tracker[data-state="33"] {
+  left: 92.1%;
+  top: 33.137%;
+}
+
 /* City areas, the name is under the printed skyline. Not a child element, the tooltip code counts them */
 #venus_board .hex {
   position: absolute;
@@ -12177,6 +12258,30 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
 }
 #venus_board #hex_0_7::before {
   color: #222;
+}
+
+.map_4 #venus_board #hex_0_4 {
+  left: 7.6%;
+  top: 38.4%;
+}
+
+.map_4 #venus_board #hex_0_5 {
+  left: 29.65%;
+  top: 38.1%;
+}
+
+.map_4 #venus_board #hex_0_6 {
+  left: 58.53%;
+  top: 38.1%;
+}
+
+.map_4 #venus_board #hex_0_7 {
+  left: 78.93%;
+  top: 42.3%;
+}
+
+.map_4 #venus_board :is(#hex_0_4, #hex_0_5)::before {
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000;
 }
 
 /* One more milestone and award than on the map, pieces of cardboard at the sides of the Venus board */

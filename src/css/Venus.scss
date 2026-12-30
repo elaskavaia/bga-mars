@@ -47,6 +47,20 @@
   }
 }
 
+.map_4 #venus_board {
+  aspect-ratio: 3721 / 1222;
+  background-image: url(img/venus/board_amazonis.webp);
+
+  .tracker {
+    @for $step from 0 through 18 {
+      &[data-state="#{if($step > 15, $step + 15, $step * 2)}"] {
+        left: 8.67% + $step * 4.635%;
+        top: 24.47% + ($step - 9) * ($step - 9) * 0.107%;
+      }
+    }
+  }
+}
+
 /* City areas, the name is under the printed skyline. Not a child element, the tooltip code counts them */
 #venus_board .hex {
   position: absolute;
@@ -80,6 +94,18 @@
       color: $color;
     }
   }
+}
+
+@each $num, $left, $top in (4, 7.6%, 38.4%), (5, 29.65%, 38.1%), (6, 58.53%, 38.1%), (7, 78.93%, 42.3%) {
+  .map_4 #venus_board #hex_0_#{$num} {
+    left: $left;
+    top: $top;
+  }
+}
+
+// the glow of these two is right behind the white name
+.map_4 #venus_board :is(#hex_0_4, #hex_0_5)::before {
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000;
 }
 
 /* One more milestone and award than on the map, pieces of cardboard at the sides of the Venus board */

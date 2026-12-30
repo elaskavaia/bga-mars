@@ -21,6 +21,8 @@ You draw the card first, then find you have no money to pay. You cannot undo the
 
 - In some cases the player gets no choice of order and is forced to pay first.
 - In some cases a draw cannot be chosen before the other effects.
+- Venus on Amazonis: the colony at 16% is mandatory, without a free place Venus cannot go there. A draw has to wait
+  for the Venus step in that case (`Operation_v::canFail`), so undo is always possible.
 
 ## Specific case: south pole (5,5) on some maps
 

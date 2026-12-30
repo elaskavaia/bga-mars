@@ -49,6 +49,7 @@ class Operation_colony extends  AbsOperation {
     }
 
     function effect(string $owner, int $inc): int {
+        if (!$this->game->isColoniesVariant()) return $inc; // nothing to build on
         $card = $this->getCheckedArg('target');
         if ($card == 'none') {
             $this->game->notifyMessage(clienttranslate('${player_name} No valid colony location, action is skipped'));
@@ -79,7 +80,7 @@ class Operation_colony extends  AbsOperation {
     }
 
     function canResolveAutomatically() {
-        return false;
+        return !$this->game->isColoniesVariant();
     }
 
     public function getPrompt() {

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /** The Venus parameter: raising it, its bonuses, requirements and the end of the game, see RULES_VENUS.md */
 final class Campaign_VenusTest extends AbstractCampaignTestCase {
@@ -246,9 +247,13 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
         $this->assertSame($score, $this->game->dbGetScore($this->getPlayerId(self::FIRST)));
     }
 
-    public function testNothingOfVenusInOtherGames(): void {
-        $this->driver->start(2, ["prelude" => 1, "colonies" => 1]);
+    /** Amazonis has rows of its own for the Venus board */
+    #[TestWith([0])]
+    #[TestWith([4])]
+    public function testNothingOfVenusInOtherGames(int $map): void {
+        $this->driver->start(2, ["prelude" => 1, "colonies" => 1, "map" => $map]);
 
+        $this->assertSame([], preg_grep("/^param_v_|@/", array_keys($this->game->token_types)));
         $this->assertSame([], array_filter($this->game->token_types, fn($info) => array_get($info, "deck") === "Venus"));
         $this->assertNull($this->game->tokens->getTokenInfo("tracker_v"));
         $this->assertNull($this->game->tokens->getTokenInfo(self::AIR_SCRAPPING));

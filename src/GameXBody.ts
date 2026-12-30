@@ -1435,7 +1435,7 @@ class GameXBody extends GameTokens {
           _("This global parameter (mean temperature at the equator) starts at -30 ˚C.")
         );
       case "tracker_v":
-        return this.generateTooltipSection(_(displayInfo.name), VenusExpansion.getParameterTooltip());
+        return this.generateTooltipSection(_(displayInfo.name), VenusExpansion.getParameterTooltip(this));
       case "starting_player":
         return this.generateTooltipSection(_(displayInfo.name), _("Shifts clockwise each generation."));
       case "tracker_tagEvent":
