@@ -444,6 +444,14 @@ $panel-height: 952;
     color: #1b6fb5;
   }
 
+  &.card_corp_14 .card_title {
+    font-size: calc(var(--card-width) * 0.1); // two tags
+  }
+
+  &.card_corp_17 .card_title {
+    font-size: calc(var(--card-width) * 0.08); // long name
+  }
+
   .card_initial,
   .card_effect {
     position: absolute;
@@ -471,7 +479,7 @@ $panel-height: 952;
   }
 }
 
-@each $corporation, $name in (15: "CELESTIC", 18: "VIRON") {
+@each $corporation, $name in (14: "APHRODITE", 15: "CELESTIC", 17: "MORNING STAR INC.", 18: "VIRON") {
   .corp_logo[data-corp="card_corp_#{$corporation}"] {
     background: none;
 
@@ -481,14 +489,17 @@ $panel-height: 952;
       justify-content: center;
       align-items: center;
       height: 100%;
-      font-size: calc(var(--card-width) * 0.15);
+      font-size: calc(var(--card-width) * 0.12);
+      line-height: 1;
+      text-align: center;
       font-weight: bold;
       color: #1b6fb5;
     }
   }
 }
 
-.card.venus_corp::after {
+.card.venus_corp::after,
+.card.card_corp_14::before {
   content: "";
   position: absolute;
   top: 6%;
@@ -496,6 +507,12 @@ $panel-height: 952;
   width: calc(var(--card-width) * 0.13);
   aspect-ratio: 1;
   background: url(img/venus/tag.png) center / contain no-repeat;
+}
+
+.card.card_corp_14::before {
+  z-index: 1;
+  right: 19%;
+  background: url(img/badges.png) -400% 0 / auto 100%;
 }
 
 .card.card_corp_18::after {

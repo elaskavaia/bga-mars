@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class Campaign_RevealCardsTest extends AbstractCampaignTestCase {
     private const SEARCH_FOR_LIFE = "card_main_5";
     private const CELESTIC = "card_corp_15";
+    private const MORNING_STAR = "card_corp_17";
     private const HAS_TAG = '${player_name} reveals ${token_name}: it has a ${tag_name} tag';
     private const HAS_NO_TAG = '${player_name} reveals ${token_name}: it does not have a ${tag_name} tag';
     private const HAS_FLOATER = '${player_name} reveals ${token_name}: it has a floater icon';
@@ -176,6 +177,19 @@ final class Campaign_RevealCardsTest extends AbstractCampaignTestCase {
         $this->respond(self::FIRST, "activate", self::CELESTIC);
         $this->respond(self::FIRST, "ores(Floater)", self::CELESTIC);
         $this->assertSame(1, $this->game->tokens->countTokensInLocation(self::CELESTIC));
+    }
+
+    public function testMorningStarStartsWithThreeVenusCards(): void {
+        $this->startWith([self::FIRST => [self::MORNING_STAR, "card_main_84"], self::SECOND => ["card_corp_3", "card_main_85"]], ["venus" => 1]);
+        $this->assertTrackers(self::FIRST, ["m" => 50 - 3]);
+        $revealed = ["240" => true, "47" => false, "256" => true, "239" => false, "257" => true];
+        $this->putOnDeck([...array_keys($revealed), 219]);
+        $this->respond(self::FIRST, "3draw(Venus)");
+
+        foreach ($revealed as $number => $isTaken) $this->assertLocation($isTaken ? "hand_" . self::FIRST : "discard_main", "card_main_$number");
+        $this->assertLocation("deck_main", "card_main_219", "it stops after 3 cards");
+        $this->assertCount(5, $this->getRevealed(self::SECOND));
+        $this->assertNotEmpty($this->getTargets(self::FIRST, "stan"), "one more action this turn");
     }
 
     private function start(): void {

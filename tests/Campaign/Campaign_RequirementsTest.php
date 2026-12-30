@@ -9,6 +9,8 @@ final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
     /** Global requirements are +2 or -2 steps */
     private const INVENTRIX = "card_corp_6";
     private const ECOLINE = "card_corp_3";
+    /** Venus requirements are +2 or -2 steps, one step is 2% */
+    private const MORNING_STAR = "card_corp_17";
     /** The same for the next card this generation */
     private const SPECIAL_DESIGN = "card_main_206";
     /** At least 4% oxygen */
@@ -23,6 +25,12 @@ final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
     private const GREAT_DAM = "card_main_136";
     /** At most 3 oceans */
     private const DUST_SEALS = "card_main_119";
+    /** At least 12% Venus */
+    private const STRATOSPHERIC_BIRDS = "card_main_249";
+    /** At most 14% Venus */
+    private const ROTATOR_IMPACTS = "card_main_243";
+    /** At least 2 Venus tags */
+    private const VENUS_GOVERNOR = "card_main_255";
     /** At least 3 science tags */
     private const GENE_REPAIR = "card_main_91";
     /** A plant, a microbe and an animal tag */
@@ -124,8 +132,53 @@ final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
         $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::WORMS));
     }
 
-    private function start(string $corporation, array $cards = [self::DUST_SEALS]): void {
-        $this->startWith([self::FIRST => [$corporation, ...$cards], self::SECOND => ["card_corp_8", "card_main_84"]]);
+    #[DataProvider("provideGlobalRequirements")]
+    public function testInventrixAndSpecialDesignAddUp(string $card, string $parameter, int $limit, int $step, int $direction): void {
+        $this->start(self::INVENTRIX);
+        $this->putInPlay(self::FIRST, self::SPECIAL_DESIGN);
+        $this->game->clearEventListenerCache();
+        $this->assertLastPlayable($limit + 4 * $step * $direction, $card, $parameter, $step * $direction);
+    }
+
+    #[DataProvider("provideGlobalRequirements")]
+    public function testMorningStarDoesNotBendOtherParameters(string $card, string $parameter, int $limit, int $step, int $direction): void {
+        $this->start(self::MORNING_STAR, venus: true);
+        $this->assertLastPlayable($limit, $card, $parameter, $step * $direction);
+    }
+
+    public static function provideVenusRequirements(): array {
+        return ["min" => [self::STRATOSPHERIC_BIRDS, 12, -2], "max" => [self::ROTATOR_IMPACTS, 14, 2]];
+    }
+
+    /** @param int $step where the requirement is not met */
+    #[DataProvider("provideVenusRequirements")]
+    public function testMorningStarBendsVenus(string $card, int $limit, int $step): void {
+        $this->start(self::MORNING_STAR, venus: true);
+        $this->assertLastPlayable($limit + 2 * $step, $card, "v", $step);
+
+        $this->putInPlay(self::FIRST, self::SPECIAL_DESIGN);
+        $this->game->clearEventListenerCache();
+        $this->assertLastPlayable($limit + 4 * $step, $card, "v", $step);
+
+        $this->setTrackers(["pdelta_" . self::FIRST => 2]); // Adaptation Technology
+        $this->assertLastPlayable($limit + 6 * $step, $card, "v", $step);
+    }
+
+    public function testMorningStarIsOnlyForItsOwner(): void {
+        $this->start(self::MORNING_STAR, venus: true);
+        $this->setTrackers(["v" => 8]);
+        $this->assertSame(MA_OK, $this->game->precondition(self::FIRST, self::STRATOSPHERIC_BIRDS));
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::SECOND, self::STRATOSPHERIC_BIRDS));
+    }
+
+    public function testMorningStarDoesNotBendVenusTags(): void {
+        $this->start(self::MORNING_STAR, venus: true);
+        $this->assertTrackers(self::FIRST, ["tagVenus" => 1]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::VENUS_GOVERNOR));
+    }
+
+    private function start(string $corporation, array $cards = [self::DUST_SEALS], bool $venus = false): void {
+        $this->startWith([self::FIRST => [$corporation, ...$cards], self::SECOND => ["card_corp_8", "card_main_84"]], ["venus" => (int) $venus]);
     }
 
     private function assertLastPlayable(int $value, string $card, string $parameter, int $step): void {

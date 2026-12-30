@@ -1019,7 +1019,8 @@ abstract class PGameXBody extends PGameMachine {
             if (!$valid) {
                 $delta = $this->tokens->getTokenState("tracker_pdelta_{$owner}") ?? 0;
                 // there is one more stupid event card that has temp delta effect
-                $listeners = $this->collectListeners($owner, ["onPre_delta"], null, $extracontext);
+                $parameter = preg_split('/\W/', $cond)[0]; // i.e. t of t>=-10
+                $listeners = $this->collectListeners($owner, ["onPre_delta", "onPre_delta_$parameter"], null, $extracontext);
 
                 foreach ($listeners as $lisinfo) {
                     $outcome = $lisinfo["outcome"];
@@ -2376,6 +2377,7 @@ abstract class PGameXBody extends PGameMachine {
                 $this->putInEffectPool($color, $bonus, $byGovernment ? "op_gov" : "");
             }
         }
+        $this->triggerParameterSteps($color, $type, $steps);
 
         if (!$byGovernment) {
             $this->effect_incTerraformingRank($color, $steps, ["reason_tr" => $this->getReason("op_$type")]);
@@ -2384,6 +2386,14 @@ abstract class PGameXBody extends PGameMachine {
             $this->notifyWithName("message_warning", clienttranslate("The terraforming is complete!!!"));
         }
         return true;
+    }
+
+    /** Not in the effect pool: there the active player would be asked for the order of these and the bonuses. So only single operations like 2m */
+    private function triggerParameterSteps(string $color, string $type, int $steps): void {
+        foreach ($this->collectListeners($color, "raise_$type") as ["owner" => $owner, "outcome" => $outcome, "card" => $card]) {
+            $isDone = $this->executeImmediately($owner, $outcome, $steps, "$card:e:$card");
+            $this->systemAssertTrue("Cannot auto-resolve $outcome of $card", $isDone);
+        }
     }
 
     function getReason(string $data) {

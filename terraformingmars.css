@@ -12473,6 +12473,12 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   text-transform: uppercase;
   color: #1b6fb5;
 }
+.card.corp.venus_corp.card_corp_14 .card_title {
+  font-size: calc(var(--card-width) * 0.1);
+}
+.card.corp.venus_corp.card_corp_17 .card_title {
+  font-size: calc(var(--card-width) * 0.08);
+}
 .card.corp.venus_corp .card_initial,
 .card.corp.venus_corp .card_effect {
   position: absolute;
@@ -12496,6 +12502,22 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   display: none;
 }
 
+.corp_logo[data-corp=card_corp_14] {
+  background: none;
+}
+.corp_logo[data-corp=card_corp_14]::after {
+  content: "APHRODITE";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: calc(var(--card-width) * 0.12);
+  line-height: 1;
+  text-align: center;
+  font-weight: bold;
+  color: #1b6fb5;
+}
+
 .corp_logo[data-corp=card_corp_15] {
   background: none;
 }
@@ -12505,7 +12527,25 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   justify-content: center;
   align-items: center;
   height: 100%;
-  font-size: calc(var(--card-width) * 0.15);
+  font-size: calc(var(--card-width) * 0.12);
+  line-height: 1;
+  text-align: center;
+  font-weight: bold;
+  color: #1b6fb5;
+}
+
+.corp_logo[data-corp=card_corp_17] {
+  background: none;
+}
+.corp_logo[data-corp=card_corp_17]::after {
+  content: "MORNING STAR INC.";
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  font-size: calc(var(--card-width) * 0.12);
+  line-height: 1;
+  text-align: center;
   font-weight: bold;
   color: #1b6fb5;
 }
@@ -12519,12 +12559,15 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   justify-content: center;
   align-items: center;
   height: 100%;
-  font-size: calc(var(--card-width) * 0.15);
+  font-size: calc(var(--card-width) * 0.12);
+  line-height: 1;
+  text-align: center;
   font-weight: bold;
   color: #1b6fb5;
 }
 
-.card.venus_corp::after {
+.card.venus_corp::after,
+.card.card_corp_14::before {
   content: "";
   position: absolute;
   top: 6%;
@@ -12532,6 +12575,12 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   width: calc(var(--card-width) * 0.13);
   aspect-ratio: 1;
   background: url(img/venus/tag.png) center/contain no-repeat;
+}
+
+.card.card_corp_14::before {
+  z-index: 1;
+  right: 19%;
+  background: url(img/badges.png) -400% 0/auto 100%;
 }
 
 .card.card_corp_18::after {

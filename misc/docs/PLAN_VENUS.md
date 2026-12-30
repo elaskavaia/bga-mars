@@ -38,6 +38,8 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
 - [ ] Shared code changes: 6 projects, 4 corporations
   - [x] Dirigibles: next to Psychrophiles in `Operation_nmM`, two cards do not need a general solution
   - [x] Luxury Foods, Mining Quota, Omnicourt, Sister Planet Support, Solarnet: a wild tag is only one of several different tags
+  - [x] Aphrodite: event `raise_v`, `effect_increaseParam` sends one for every parameter
+  - [x] Morning Star Inc.: event `onPre_delta_v`, every requirement sends one for its parameter next to `onPre_delta`
   - [x] Celestic: `draw(Floater)` finds the floater icon, which is not a tag
 - [ ] Client
   - [x] Look of the corporations until the art comes: name, texts and tag on a plain card. The tag and the logo are in
@@ -112,7 +114,7 @@ Still missing:
 
 ## Already in code
 
-- 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`, Celestic and Viron are done in `misc/venus_material.csv`
+- 5 Venus corporations (Aphrodite, Celestic, Manutech, Morning Star Inc., Viron) commented out in `misc/cards_material.csv`, all but Manutech are done in `misc/venus_material.csv`
 - `tagVenus` tag type in `misc/tracker_material.csv`, its tracker is in `misc/venus_material.csv`
 - Card data for all 49 projects (213-261) and 5 corporations in `misc/other/data.txt`: cost, tags, requirements, effect text. Source unknown, check wording against the real cards
 
@@ -175,9 +177,9 @@ Watch out for:
 - 222 Dirigibles: floaters as payment, `Operation_nmM` hardcodes Psychrophiles. 249 Stratospheric Birds also cost a
   floater, one has to be kept for it
 - Celestic (done): no new operation, `draw(Floater)` searches the rules of the cards for floaters, see `hasFloaterIcon`.
-- Aphrodite: `effect_increaseParam` must fire a trigger per Venus step, for any player and World Government
+- Aphrodite (done): `effect_increaseParam` must fire a trigger per Venus step, for any player and World Government
 - Manutech: hook in `effect_incProduction`
-- Morning Star Inc.: requirement delta for Venus only, `pdelta` applies to all parameters
+- Morning Star Inc. (done): requirement delta for Venus only, `pdelta` applies to all parameters
 
 ## Safety net
 

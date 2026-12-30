@@ -155,5 +155,7 @@ tagVenus|Count of Venus tags
 #set create=single
 #set location=deck_corp
 #set type=card corp venus_corp eVenus
+14|Aphrodite|4|pp||raise_v:2m:this:any|-47||Plant Venus|0||You start with 47 M€ and 1 plant production.||Whenever Venus is terraformed 1 step, you gain 2 M€.
 15|Celestic|4||ores(Floater)||-42||Venus|resCard/3||You start with 42 M€. As your first action, reveal cards from the deck until you have revealed 2 cards with a floater icon on it. Take those 2 cards into hand, and discard the rest.|Add a floater to ANY card.||1 VP per 3 floaters on this card.|'holds' => 'Floater','a1'=>'2draw(Floater)'
+17|Morning Star Inc.|4|||onPre_delta_v:2:this|-50||Venus|0||You start with 50 M€. As your first action, reveal cards from the deck until you have revealed 3 Venus-tag cards. Take those into hand and discard the rest.||Your Venus requirements are +/- 2 steps, your choice in each case.||'a1'=>'3draw(Venus)'
 18|Viron|4||reactivate||-48||Microbe|0||You start with 48 M€.|Use a blue card action that has already been used this generation.

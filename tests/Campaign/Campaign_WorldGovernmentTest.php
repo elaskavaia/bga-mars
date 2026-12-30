@@ -68,6 +68,19 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
         $this->assertNextGeneration();
     }
 
+    public function testVenusTriggersAphrodite(): void {
+        $this->start();
+        $this->putInPlay(self::SECOND, "card_corp_14");
+        $this->passAll();
+        $credits = $this->game->getTrackerValue(self::SECOND, "m");
+        $this->respond(self::FIRST, "v");
+        $this->confirmTurn();
+
+        $this->assertTrackers(self::SECOND, ["m" => $credits + 2]);
+        $this->assertTrackers(self::FIRST, self::NOT_REWARDED);
+        $this->assertNextGeneration();
+    }
+
     public function testOceanAt0DegreesIsPlacedWithoutRewards(): void {
         $this->start();
         $this->setTrackers(["t" => -2]);

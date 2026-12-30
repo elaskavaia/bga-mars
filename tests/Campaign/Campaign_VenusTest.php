@@ -15,6 +15,7 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
     private const GYROPOLIS = "card_main_230";
     private const ROBOTIC_WORKFORCE = "card_main_86";
     private const STRATOSPHERIC_BIRDS = "card_main_249";
+    private const APHRODITE = "card_corp_14";
     private const AIR_SCRAPPING = "card_stanproj_9";
     private const LAST_SOLO_GENERATION = 14;
 
@@ -106,6 +107,45 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
 
         $this->assertTracker(30, "v");
         $this->assertTrackers(self::FIRST, ["tr" => 21]);
+    }
+
+    public static function provideSteps(): array {
+        return [
+            "one step" => [0, 1, 2],
+            "3 steps" => [0, 3, 6],
+            "bonuses on the way" => [6, 6, 12],
+            "only up to the maximum" => [26, 3, 4],
+            "nothing at the maximum" => [30, 1, 0],
+        ];
+    }
+
+    #[DataProvider("provideSteps")]
+    public function testAphroditeGainsForEveryStepOfAnyone(int $venus, int $steps, int $gain): void {
+        $this->startWith([self::FIRST => ["card_corp_8", "card_main_1"], self::SECOND => [self::APHRODITE, "card_main_84"]], self::VENUS);
+        $this->assertTrackers(self::SECOND, ["m" => 47 - 3, "pp" => 1]);
+        $this->setTrackers(["v" => $venus, "m_" . self::FIRST => 100]);
+        $this->game->_setCurrentPlayerId($this->getPlayerId(self::FIRST));
+        $this->driver->runStep("debug_op", ["type" => $steps > 1 ? "{$steps}v" : "v"]);
+        if ($venus == 30) $this->respond(self::FIRST, "v"); // asks because it is wasted
+
+        $this->assertTrackers(self::SECOND, ["m" => 47 - 3 + $gain]);
+        $this->assertTrackers(self::FIRST, ["m" => 100]);
+        $this->assertAwaited([self::FIRST], "the other player is not asked");
+        $gains = array_filter($this->driver->getNotifications($this->getPlayerId(self::FIRST)), fn($notif) => ($notif["args"]["reason_tr"]["args"]["from_tr"] ?? "") == "Aphrodite");
+        $this->assertCount($gain ? 1 : 0, $gains, "one message for all steps");
+    }
+
+    public function testAphroditeGainsForItsOwnStep(): void {
+        $this->startWith([self::FIRST => [self::APHRODITE, "card_main_1"], self::SECOND => ["card_corp_3", "card_main_84"]], self::VENUS);
+        $this->respond(self::FIRST, "stan", self::AIR_SCRAPPING);
+        $this->assertTrackers(self::FIRST, ["m" => 47 - 3 - 15 + 2, "tr" => 21]);
+    }
+
+    public function testAphroditeGainsNothingForOtherParameters(): void {
+        $this->startWith([self::FIRST => [self::APHRODITE, "card_main_1"], self::SECOND => ["card_corp_3", "card_main_84"]], self::VENUS);
+        $this->game->_setCurrentPlayerId($this->getPlayerId(self::FIRST));
+        foreach (["o", "t"] as $type) $this->driver->runStep("debug_op", ["type" => $type]);
+        $this->assertTrackers(self::FIRST, ["m" => 47 - 3, "tr" => 22]);
     }
 
     public static function provideRequirements(): array {
