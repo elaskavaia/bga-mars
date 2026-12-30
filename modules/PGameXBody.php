@@ -2864,15 +2864,12 @@ abstract class PGameXBody extends PGameMachine {
         }
         arsort($scores);
         $place = 1;
-        $lastres = 0;
+        $lastres = null; // 0 and negative counts get points too
         $i = 0;
         foreach ($scores as $color => $res) {
-            if ($res == 0) {
-                break;
-            }
             $player_id = $this->getPlayerIdByColor($color);
             $this->scoreTableSet($table, $player_id, $score_category, $award, "place", $place);
-            if ($lastres > 0 && $lastres != $res) {
+            if ($lastres !== null && $lastres != $res) {
                 $place += 1;
                 $this->scoreTableSet($table, $player_id, $score_category, $award, "place", $place);
                 if ($place == 2) {
