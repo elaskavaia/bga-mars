@@ -168,4 +168,23 @@ describe("Client page", function () {
       expect(page.errors).to.deep.equal([]);
     });
   });
+
+  it("has icons for the actions and effects of blue Colonies cards, and for the points of all", () => {
+    const { document, game } = loadPage({ ...games.colonies("gamedatas"), prefs: {} });
+    const cards = Object.keys(game.gamedatas.token_types).filter((id) => /^card_main_C/.test(id));
+    expect(cards).to.have.lengthOf(49);
+    for (const card of cards) {
+      document.getElementById(card)?.remove();
+      const node = game.createDivNode(card, "", "limbo");
+      game.syncTokenDisplayInfo(node);
+      const parts = node.dataset.cardType == "2" ? ".card_action_icono, .card_vp" : ".card_vp"; // others show no action
+      const icons = Array.from(node.querySelectorAll(parts), (part: HTMLElement) => part.innerHTML).join("");
+      expect(icons, card).to.not.match(/undefined|%res%|counter\(/);
+      expect(node.querySelector(".card_vp")?.textContent, card).to.not.equal("*");
+    }
+    const getAction = (num: string) => document.querySelector(`#card_main_${num} .card_action_icono`);
+    expect(getAction("C36").textContent).to.contain("-1");
+    expect(getAction("C49").textContent).to.contain("-4");
+    for (const num of ["C03", "C19", "C24", "C32", "C43", "C44", "C45"]) expect(getAction(num).querySelectorAll(".groupline"), num).to.have.lengthOf(2);
+  });
 });

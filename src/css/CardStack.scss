@@ -307,6 +307,12 @@
     .card[data-card-type="2"] {
       background-color: var(--card-background-blue);
       outline: 1px solid var(--card-outline-blue);
+
+      .card_action {
+        box-sizing: border-box;
+        min-height: calc(var(--card-width) * 0.23); // one height for a single line, with or without an arrow
+        padding: 3% 0;
+      }
     }
 
     .card[data-card-type="1"] {
