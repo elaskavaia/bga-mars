@@ -7,6 +7,41 @@ import { promisify } from "util";
 const fs = require("fs"); // the installed types are older than rmSync
 const { loadPage } = require("./Harness/page");
 const CARDBOARD_THEME = { "100": 2 };
+/** What players reported to be in English on buttons, here in German */
+const REPORTED_BUTTONS = {
+  "BGA #124609, Sabotage": {
+    operation: "3nu_Any/4ns_Any/7nm_Any/nop",
+    buttons: ["Entferne Titan x 3", "Entferne Stahl x 4", "Entferne M€ x 7", "Nichts tun"]
+  },
+  "BGA #175525, Asteroid": {
+    operation: "2u+t+3np_Any",
+    buttons: ["Erhalte Titan x 2", "Temperatur steigern", "Entferne Pflanzen x 3"]
+  },
+  "BGA #175525, Asteroid Mining Consortium": {
+    operation: "(npu_Any:pu)+pm",
+    buttons: ["Titanproduktion senken", "M€-Produktion steigern"]
+  },
+  "BGA #173665, trade with a colony": {
+    operation: "9nm/3nu/3ne",
+    buttons: ["Zahle M€ x 9", "Zahle Titan x 3", "Zahle Energie x 3"]
+  }
+};
+const GERMAN: any = {
+  "${you} must choose": "${you} musst eine Aktion nehmen",
+  "${you} must choose order of operations": "${you} musst die Reihenfolge festlegen",
+  "Remove Titanium (Any Player)": "Entferne Titan",
+  "Remove Steel (Any Player)": "Entferne Stahl",
+  "Remove M€ (Any Player)": "Entferne M€",
+  "Remove Plant (Any Player)": "Entferne Pflanzen",
+  "Do nothing": "Nichts tun",
+  "Gain Titanium": "Erhalte Titan",
+  "Increase Temperature": "Temperatur steigern",
+  "Decrease Titanium Production": "Titanproduktion senken",
+  "Increase M€ Production": "M€-Produktion steigern",
+  "Pay M€": "Zahle M€",
+  "Pay Titanium": "Zahle Titan",
+  "Pay Energy": "Zahle Energie"
+};
 const PARAMETERS = ["tracker_o", "tracker_t", "tracker_w", "tracker_gen"];
 
 /** The real client on pages that the real server made, see misc/docs/HARNESS.md */
@@ -33,7 +68,10 @@ describe("Client page", function () {
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
       play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 6 }),
       play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 2, seed: 3 }),
-      play("solo", { players: 1 })
+      play("solo", { players: 1 }),
+      ...Object.entries(REPORTED_BUTTONS).map(([name, { operation }]) =>
+        play(name, { options: { colonies: 1 }, moves: 2, resources: { m: 10, s: 5, u: 5, p: 5, e: 5, pu: 1 }, operation })
+      )
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
   });
@@ -78,6 +116,18 @@ describe("Client page", function () {
     }
     expect(describePage(updated)).to.deep.equal(describePage(page));
   }
+
+  describe("in another language", () => {
+    for (const [name, { buttons }] of Object.entries(REPORTED_BUTTONS)) {
+      it(`translates the buttons of ${name}`, () => {
+        const page = loadPage(games[name]("gamedatas"), [], (text: string) => GERMAN[text] ?? text);
+        const shown = [...page.document.querySelectorAll("#generalactions > [id^=button_]")].map((button) => button.textContent.trim());
+        expect(shown).to.include.members(buttons);
+        expect(page.document.getElementById("pagemaintitletext").textContent).to.match(/^You musst/);
+        expect(page.errors).to.deep.equal([]);
+      });
+    }
+  });
 
   for (const name of ["base", "colonies"]) {
     describe(`with ${name}`, () => {

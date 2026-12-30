@@ -35,6 +35,8 @@ JSON in `tests/Harness/plays`, all fields are optional:
 - `generation` - play random moves until this generation
 - `finish` - then set the global parameters to the maximum and play to the end, see `endgame.json`. A whole random
   game takes about 7 seconds, this takes 2
+- `resources` - then give every player this much, i.e. `{ "u": 5, "pu": 1 }`
+- `operation` - then offer this operation to the player whose turn it is, i.e. `3nu_Any/4ns_Any/7nm_Any/nop` of Sabotage
 - `seat` - id of the player to render: 10, 12, 14 and so on, the first awaited one by default
 - `prefs` - user preferences by id, i.e. `{ "100": 2 }` for the cardboard theme
 
@@ -53,7 +55,8 @@ $driver->getErrors(); // errors that the game caught and only logged, should be 
 Tests of the client are in `tests/ClientPage.spec.ts`. They play a few games with `play:only`, load the page with
 `loadPage` from `page.js` and check what it shows. `replay` sends notifications to the page: after all of them it has
 to show the same as a page loaded at the end. A change of the server can make a different game from the same seed. If
-the test then says that something is missing in the game, pick another seed.
+the test then says that something is missing in the game, pick another seed. The last argument of `loadPage` is a
+function that translates, to see what stays in English.
 
 A failed action is rolled back, as on BGA. When the random player has no legal move it uses undo and records it in
 `$softBlocks`. If undo does not help the game is hard blocked (see [GAME_BLOCKING.md](GAME_BLOCKING.md)) and it

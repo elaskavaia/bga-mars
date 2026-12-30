@@ -30,6 +30,14 @@ if ($scenario["finish"] ?? false) {
     $driver->loadState($driver->saveState()); // undo should not bring the old parameters back
     $moves += $player->play(PHP_INT_MAX);
 }
+foreach ($scenario["resources"] ?? [] as $type => $count) {
+    foreach ($driver->game->getPlayerColors() as $color) {
+        $driver->game->setTrackerValue($color, $type, $count);
+    }
+}
+if (isset($scenario["operation"])) {
+    $driver->startOperation($driver->getAwaitedPlayerIds()[0], $scenario["operation"]);
+}
 ob_end_clean();
 
 $playerId = $scenario["seat"] ?? $driver->getAwaitedPlayerIds()[0] ?? $playerIds[0];

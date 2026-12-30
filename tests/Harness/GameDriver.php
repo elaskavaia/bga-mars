@@ -53,6 +53,13 @@ class GameDriver {
         $this->act($playerId, "resolve", ["ops" => [["op" => $operationId] + $args]]);
     }
 
+    /** Offers an operation to this player, whatever the game was waiting for */
+    function startOperation(int $playerId, string $type): void {
+        $this->game->_setCurrentPlayerId($playerId);
+        $this->game->debug_op($type);
+        $this->enterStates();
+    }
+
     /** BGA calls zombieTurn for the awaited players who left */
     function skipPlayersWhoLeft(): void {
         for ($turn = 0; $turn < self::MAX_STATE_HOPS; $turn++) {

@@ -140,13 +140,19 @@ function fakeDojo(document, node, subscriptions) {
 }
 
 /** What the game inherits from ebg.core.gamegui */
-function addFramework(framework, { dojo, node, document, errors, tooltips, unfaked, playerId }) {
+function addFramework(framework, { dojo, node, document, errors, tooltips, unfaked, playerId, translate }) {
   function substitute(text, args) {
     return String(text ?? "").replace(/\$\{(\w+)\}/g, (_match, key) => {
       const value = args?.[key];
       if (value === undefined || value === null) errors.push(`No value for \${${key}} in "${text}"`);
       return value?.log !== undefined ? this.format_string_recursive(value.log, { ...value.args }) : value ?? "";
     });
+  }
+  /** Translates the text and the arguments listed in i18n, all others stay as they are */
+  function translateAndSubstitute(text, args) {
+    const translateValue = (value) => (typeof value == "string" ? translate(value) : value);
+    for (const key of args?.i18n ?? []) args[key] = Array.isArray(args[key]) ? args[key].map(translateValue) : translateValue(args[key]);
+    return substitute.call(this, translate(text), args);
   }
   Object.assign(framework, {
     // super() of dojo classes: runs the next method with the same name up the prototype chain
@@ -159,8 +165,8 @@ function addFramework(framework, { dojo, node, document, errors, tooltips, unfak
     },
     showMessage: (message, type) => type == "error" && errors.push(message),
     format_string: substitute,
-    format_string_recursive: substitute,
-    clienttranslate_string: (text) => text,
+    format_string_recursive: translateAndSubstitute,
+    clienttranslate_string: translate,
     isCurrentPlayerActive() {
       return getActivePlayers(this.gamedatas).includes(playerId);
     },
@@ -250,7 +256,7 @@ function recordClickHandlers(window) {
 const NOT_HANDLED = ["tokenMovedHidden"];
 
 /** @returns the page after setup and entering the current state, with everything that went wrong in errors */
-function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications = []) {
+function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications = [], translate = (text) => text) {
   const errors = [];
   const virtualConsole = new VirtualConsole(); // gets what is thrown in click handlers and timers
   virtualConsole.on("jsdomError", (error) => errors.push(error.detail?.stack ?? error.stack));
@@ -289,7 +295,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
   Object.assign(window, {
     dojo,
     $: node,
-    _: (text) => text,
+    _: translate,
     __: (_domain, text) => text,
     define: () => {},
     dijit: { hideTooltip: () => {} },
@@ -301,7 +307,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
   for (const level of ["log", "info", "warn"]) window.console[level] = () => {};
   window.console.error = (...args) => errors.push(args.map((arg) => arg?.stack ?? String(arg)).join(" "));
   window.eval(`${read("terraformingmars.js")}\nwindow.GameXBody = GameXBody; window.GameGui = GameGui;`);
-  addFramework(window.GameGui.prototype, { dojo, node, document, errors, tooltips, unfaked, playerId });
+  addFramework(window.GameGui.prototype, { dojo, node, document, errors, tooltips, unfaked, playerId, translate });
 
   const game = new window.GameXBody();
   const scoreCtrl = {};
@@ -329,7 +335,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
     const isActive = game.isCurrentPlayerActive();
     const title = (isActive && state.descriptionmyturn) || state.description || "";
     const activeName = gamedatas.players[gamedatas.gamestate.active_player]?.name;
-    node("pagemaintitletext").innerHTML = game.format_string(title, { ...state.args, you: "You", actplayer: activeName });
+    node("pagemaintitletext").innerHTML = game.format_string_recursive(title, { ...state.args, you: "You", actplayer: activeName });
     game.onEnteringState(state.name, state);
     if (isActive) game.onUpdateActionButtons(state.name, state.args);
   };
