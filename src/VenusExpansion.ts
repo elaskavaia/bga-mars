@@ -33,6 +33,7 @@ class VenusExpansion {
   /** Parts of cards that the common code cannot draw */
   static registerCardParts(game: GameXBody) {
     const renders = CustomRenders as any;
+    const icons = CardIcons;
     renders.parses.tagVenus = { classes: "tracker badge tracker_tagVenus" };
     renders.parses.venus_scale = { classes: "token_img venus_icon" };
     for (const resource of ["Floater", "Microbe", "Animal"]) {
@@ -44,79 +45,40 @@ class VenusExpansion {
 
     // a rule with a counter loses all after it
     renders.customcard_rules_230 = () =>
-      this.getProductionHtml(this.getItemHtml("npe", 2, "-"), this.getItemHtml("pm", 1, "+") + this.getPerHtml("tagVenus", "tagEarth")) +
+      icons.getProductionHtml(icons.getItemHtml("npe", 2, "-"), icons.getItemHtml("pm", 1, "+") + icons.getPerHtml("tagVenus", "tagEarth")) +
       CustomRenders.parseExprToHtml(["city"]);
     renders.customcard_rules_231 = () =>
-      this.getGainsHtml(this.getItemHtml("venus_scale")) + this.getGainsHtml(this.getItemHtml("venus_Floater") + this.getPerHtml("tagJovian"));
+      icons.getGainsHtml(icons.getItemHtml("venus_scale")) + icons.getGainsHtml(icons.getItemHtml("venus_Floater") + icons.getPerHtml("tagJovian"));
     renders.customcard_rules_232 = () =>
-      this.getGainsHtml(`${this.getItemHtml("draw")}&nbsp;${_("OR")}&nbsp;3&nbsp;${this.getItemHtml("tagVenus")}:&nbsp;${this.getItemHtml("draw", 3)}`);
+      icons.getGainsHtml(`${icons.getItemHtml("draw")}&nbsp;${_("OR")}&nbsp;3&nbsp;${icons.getItemHtml("tagVenus")}:&nbsp;${icons.getItemHtml("draw", 3)}`);
     renders.customcard_rules_236 = () =>
-      this.getProductionHtml(this.getItemHtml("pm") + this.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
+      icons.getProductionHtml(icons.getItemHtml("pm") + icons.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
     renders.customcard_rules_247 = () =>
-      this.getGainsHtml(
-        `${this.getItemHtml("draw", 1, "-")}&nbsp;&nbsp;${this.getItemHtml("draw", 3, "+")}&nbsp;&nbsp;${this.getItemHtml("draw_Any", 1, "+")}*`
+      icons.getGainsHtml(
+        `${icons.getItemHtml("draw", 1, "-")}&nbsp;&nbsp;${icons.getItemHtml("draw", 3, "+")}&nbsp;&nbsp;${icons.getItemHtml("draw_Any", 1, "+")}*`
       );
-    renders.customcard_rules_249 = () => this.getGainsHtml(this.getItemHtml("ores_Floater", 1, "-"));
+    renders.customcard_rules_249 = () => icons.getGainsHtml(icons.getItemHtml("ores_Floater", 1, "-"));
     renders.customcard_rules_250 = () =>
-      this.getGainsHtml(this.getItemHtml("venus_scale")) + this.getProductionHtml(this.getItemHtml("pm") + this.getPerHtml("tagVenus"));
+      icons.getGainsHtml(icons.getItemHtml("venus_scale")) + icons.getProductionHtml(icons.getItemHtml("pm") + icons.getPerHtml("tagVenus"));
 
-    renders.customcard_effect_258 = () => `${this.getItemHtml("tagVenus")}<div class="effect_separator">:</div>${this.getItemHtml("m", -2)}`;
+    renders.customcard_effect_258 = () => icons.getEffectHtml(icons.getItemHtml("tagVenus"), icons.getItemHtml("m", -2));
     renders.customcard_action_222 = () =>
-      `<div class="groupline">${this.getItemHtml(":")}${this.getGainsHtml(this.getItemHtml("ores_Floater"))}</div>` +
-      `<div class="groupline">${this.getItemHtml("tagVenus")}&nbsp;:&nbsp;${this.getItemHtml("res_Floater")}&nbsp;=&nbsp;${this.getItemHtml("m", 3)}</div>`;
+      icons.getLinesHtml(
+        icons.getItemHtml(":") + icons.getGainsHtml(icons.getItemHtml("ores_Floater")),
+        `${icons.getItemHtml("tagVenus")}&nbsp;:&nbsp;${icons.getItemHtml("res_Floater")}&nbsp;=&nbsp;${icons.getItemHtml("m", 3)}`
+      );
     renders.customcard_action_251 = () =>
-      this.getActionLinesHtml([this.getItemHtml(":") + this.getItemHtml("res"), "X&nbsp;" + this.getItemHtml("res_Microbe") + this.getItemHtml(":") + this.getItemHtml("m", "3X")]);
+      icons.getChoiceHtml(
+        icons.getItemHtml(":") + icons.getItemHtml("res"),
+        "X&nbsp;" + icons.getItemHtml("res_Microbe") + icons.getItemHtml(":") + icons.getItemHtml("m", "3X")
+      );
+    icons.registerDeck(game, "Venus");
 
     for (const card of Object.values<any>(game.gamedatas.token_types)) {
       if (card.deck != "Venus") continue;
       // one of each tag, only the server needs the expression
       if (card.pre?.includes("tagWild")) card.expr.pre = [">=", card.pre.match(/tag(?!Wild)\w+/g).join(" "), 0];
-      if (card.expr?.a?.[0] == "/" && !renders[`customcard_action_${card.num}`]) {
-        renders[`customcard_action_${card.num}`] = () => this.getActionLinesHtml(card.expr.a.slice(3).map((action: any) => this.getActionHtml(action)));
-      }
-      // victory points for resources on the card, i.e. resCard/3
-      if (String(card.vp).startsWith("resCard")) {
-        const count = card.vp.split("/")[1] ?? "";
-        renders[`customcard_vp_${card.num}`] = () => `<div class="vp_qty">1/${count}</div>` + this.getItemHtml(`res_${card.holds}`);
-      }
     }
-  }
-
-  private static getItemHtml(key: string, count: number | string = 1, sign: string = "") {
-    const item = CustomRenders.getParse(key);
-    item.production = false; // getProductionHtml has the box
-    return (sign ? `<div class="plusminus">${sign}</div>` : "") + this.getIconsHtml(item, count);
-  }
-
-  /** The number is before an icon that is not repeated, there 1 means nothing */
-  private static getIconsHtml(item: any, count: number | string) {
-    return CustomRenders.parseSingleItemToHTML(item, item.norepeat && count == 1 ? undefined : (count as number));
-  }
-
-  private static getPerHtml(...tags: string[]) {
-    return "&nbsp;/&nbsp;" + tags.map((tag) => this.getItemHtml(tag)).join("");
-  }
-
-  private static getGainsHtml(content: string) {
-    return `<div class="card_icono icono_gains cnt_gains"><div class="outer_gains">${content}</div></div>`;
-  }
-
-  private static getProductionHtml(...lines: string[]) {
-    const content = lines.map((line) => `<div class="production_line cnt_gains">${line}</div>`).join("");
-    return `<div class="card_icono icono_prod"><div class="outer_production">${content}</div></div>`;
-  }
-
-  private static getActionHtml(action: any) {
-    const [cost, gain] = action[0] == ":" ? action.slice(3) : [null, action];
-    const getItems = (expr: any) => {
-      const items = CustomRenders.parseExprItem(expr, 0);
-      return this.getGainsHtml(items.map((item: any) => this.getIconsHtml(item, item.qty ?? 1)).join(""));
-    };
-    return (cost ? getItems(cost) : "") + this.getItemHtml(":") + getItems(gain);
-  }
-
-  private static getActionLinesHtml(lines: string[]) {
-    return lines.map((line, index) => `<div class="groupline">${index ? _("OR") + "&nbsp;" : ""}${line}</div>`).join("");
   }
 
   /** ores(Floater,Venus) has the same name as ores(Floater) */
@@ -132,10 +94,10 @@ class VenusExpansion {
 
   /** Requirements that the common code cannot draw */
   static getRequirementIcon(what: string) {
-    if (what == "v") return "%" + this.getItemHtml("venus_scale");
-    if (what == "tr" || what == "tagVenus") return this.getItemHtml(what);
-    if (what == "resFloater") return this.getItemHtml("res_Floater");
-    if (/^tag\w+ tag/.test(what)) return what.split(" ").map((tag) => this.getItemHtml(tag)).join("");
+    if (what == "v") return "%" + CardIcons.getItemHtml("venus_scale");
+    if (what == "tr" || what == "tagVenus") return CardIcons.getItemHtml(what);
+    if (what == "resFloater") return CardIcons.getItemHtml("res_Floater");
+    if (/^tag\w+ tag/.test(what)) return what.split(" ").map((tag) => CardIcons.getItemHtml(tag)).join("");
     return undefined;
   }
 

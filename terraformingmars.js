@@ -8080,107 +8080,54 @@ var VenusExpansion = /** @class */ (function () {
     };
     /** Parts of cards that the common code cannot draw */
     VenusExpansion.registerCardParts = function (game) {
-        var _this = this;
-        var _a, _b, _c, _d;
+        var _a;
         var renders = CustomRenders;
+        var icons = CardIcons;
         renders.parses.tagVenus = { classes: "tracker badge tracker_tagVenus" };
         renders.parses.venus_scale = { classes: "token_img venus_icon" };
-        for (var _i = 0, _e = ["Floater", "Microbe", "Animal"]; _i < _e.length; _i++) {
-            var resource = _e[_i];
+        for (var _i = 0, _b = ["Floater", "Microbe", "Animal"]; _i < _b.length; _i++) {
+            var resource = _b[_i];
             renders.parses["venus_".concat(resource)] = { classes: "token_img tracker_res".concat(resource, " venus_target"), norepeat: true };
         }
         renders.parses.oresVenus = { classes: "token_img tracker_q venus_target", norepeat: true };
         renders.parses.nm_AnyVenus = { classes: "token_img tracker_m venus_target", negative: true, content: "1", redborder: "resource" };
         // a rule with a counter loses all after it
         renders.customcard_rules_230 = function () {
-            return _this.getProductionHtml(_this.getItemHtml("npe", 2, "-"), _this.getItemHtml("pm", 1, "+") + _this.getPerHtml("tagVenus", "tagEarth")) +
+            return icons.getProductionHtml(icons.getItemHtml("npe", 2, "-"), icons.getItemHtml("pm", 1, "+") + icons.getPerHtml("tagVenus", "tagEarth")) +
                 CustomRenders.parseExprToHtml(["city"]);
         };
         renders.customcard_rules_231 = function () {
-            return _this.getGainsHtml(_this.getItemHtml("venus_scale")) + _this.getGainsHtml(_this.getItemHtml("venus_Floater") + _this.getPerHtml("tagJovian"));
+            return icons.getGainsHtml(icons.getItemHtml("venus_scale")) + icons.getGainsHtml(icons.getItemHtml("venus_Floater") + icons.getPerHtml("tagJovian"));
         };
         renders.customcard_rules_232 = function () {
-            return _this.getGainsHtml("".concat(_this.getItemHtml("draw"), "&nbsp;").concat(_("OR"), "&nbsp;3&nbsp;").concat(_this.getItemHtml("tagVenus"), ":&nbsp;").concat(_this.getItemHtml("draw", 3)));
+            return icons.getGainsHtml("".concat(icons.getItemHtml("draw"), "&nbsp;").concat(_("OR"), "&nbsp;3&nbsp;").concat(icons.getItemHtml("tagVenus"), ":&nbsp;").concat(icons.getItemHtml("draw", 3)));
         };
         renders.customcard_rules_236 = function () {
-            return _this.getProductionHtml(_this.getItemHtml("pm") + _this.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
+            return icons.getProductionHtml(icons.getItemHtml("pm") + icons.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
         };
         renders.customcard_rules_247 = function () {
-            return _this.getGainsHtml("".concat(_this.getItemHtml("draw", 1, "-"), "&nbsp;&nbsp;").concat(_this.getItemHtml("draw", 3, "+"), "&nbsp;&nbsp;").concat(_this.getItemHtml("draw_Any", 1, "+"), "*"));
+            return icons.getGainsHtml("".concat(icons.getItemHtml("draw", 1, "-"), "&nbsp;&nbsp;").concat(icons.getItemHtml("draw", 3, "+"), "&nbsp;&nbsp;").concat(icons.getItemHtml("draw_Any", 1, "+"), "*"));
         };
-        renders.customcard_rules_249 = function () { return _this.getGainsHtml(_this.getItemHtml("ores_Floater", 1, "-")); };
+        renders.customcard_rules_249 = function () { return icons.getGainsHtml(icons.getItemHtml("ores_Floater", 1, "-")); };
         renders.customcard_rules_250 = function () {
-            return _this.getGainsHtml(_this.getItemHtml("venus_scale")) + _this.getProductionHtml(_this.getItemHtml("pm") + _this.getPerHtml("tagVenus"));
+            return icons.getGainsHtml(icons.getItemHtml("venus_scale")) + icons.getProductionHtml(icons.getItemHtml("pm") + icons.getPerHtml("tagVenus"));
         };
-        renders.customcard_effect_258 = function () { return "".concat(_this.getItemHtml("tagVenus"), "<div class=\"effect_separator\">:</div>").concat(_this.getItemHtml("m", -2)); };
+        renders.customcard_effect_258 = function () { return icons.getEffectHtml(icons.getItemHtml("tagVenus"), icons.getItemHtml("m", -2)); };
         renders.customcard_action_222 = function () {
-            return "<div class=\"groupline\">".concat(_this.getItemHtml(":")).concat(_this.getGainsHtml(_this.getItemHtml("ores_Floater")), "</div>") +
-                "<div class=\"groupline\">".concat(_this.getItemHtml("tagVenus"), "&nbsp;:&nbsp;").concat(_this.getItemHtml("res_Floater"), "&nbsp;=&nbsp;").concat(_this.getItemHtml("m", 3), "</div>");
+            return icons.getLinesHtml(icons.getItemHtml(":") + icons.getGainsHtml(icons.getItemHtml("ores_Floater")), "".concat(icons.getItemHtml("tagVenus"), "&nbsp;:&nbsp;").concat(icons.getItemHtml("res_Floater"), "&nbsp;=&nbsp;").concat(icons.getItemHtml("m", 3)));
         };
         renders.customcard_action_251 = function () {
-            return _this.getActionLinesHtml([_this.getItemHtml(":") + _this.getItemHtml("res"), "X&nbsp;" + _this.getItemHtml("res_Microbe") + _this.getItemHtml(":") + _this.getItemHtml("m", "3X")]);
+            return icons.getChoiceHtml(icons.getItemHtml(":") + icons.getItemHtml("res"), "X&nbsp;" + icons.getItemHtml("res_Microbe") + icons.getItemHtml(":") + icons.getItemHtml("m", "3X"));
         };
-        var _loop_8 = function (card) {
+        icons.registerDeck(game, "Venus");
+        for (var _c = 0, _d = Object.values(game.gamedatas.token_types); _c < _d.length; _c++) {
+            var card = _d[_c];
             if (card.deck != "Venus")
-                return "continue";
+                continue;
             // one of each tag, only the server needs the expression
             if ((_a = card.pre) === null || _a === void 0 ? void 0 : _a.includes("tagWild"))
                 card.expr.pre = [">=", card.pre.match(/tag(?!Wild)\w+/g).join(" "), 0];
-            if (((_c = (_b = card.expr) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c[0]) == "/" && !renders["customcard_action_".concat(card.num)]) {
-                renders["customcard_action_".concat(card.num)] = function () { return _this.getActionLinesHtml(card.expr.a.slice(3).map(function (action) { return _this.getActionHtml(action); })); };
-            }
-            // victory points for resources on the card, i.e. resCard/3
-            if (String(card.vp).startsWith("resCard")) {
-                var count_2 = (_d = card.vp.split("/")[1]) !== null && _d !== void 0 ? _d : "";
-                renders["customcard_vp_".concat(card.num)] = function () { return "<div class=\"vp_qty\">1/".concat(count_2, "</div>") + _this.getItemHtml("res_".concat(card.holds)); };
-            }
-        };
-        for (var _f = 0, _g = Object.values(game.gamedatas.token_types); _f < _g.length; _f++) {
-            var card = _g[_f];
-            _loop_8(card);
         }
-    };
-    VenusExpansion.getItemHtml = function (key, count, sign) {
-        if (count === void 0) { count = 1; }
-        if (sign === void 0) { sign = ""; }
-        var item = CustomRenders.getParse(key);
-        item.production = false; // getProductionHtml has the box
-        return (sign ? "<div class=\"plusminus\">".concat(sign, "</div>") : "") + this.getIconsHtml(item, count);
-    };
-    /** The number is before an icon that is not repeated, there 1 means nothing */
-    VenusExpansion.getIconsHtml = function (item, count) {
-        return CustomRenders.parseSingleItemToHTML(item, item.norepeat && count == 1 ? undefined : count);
-    };
-    VenusExpansion.getPerHtml = function () {
-        var _this = this;
-        var tags = [];
-        for (var _i = 0; _i < arguments.length; _i++) {
-            tags[_i] = arguments[_i];
-        }
-        return "&nbsp;/&nbsp;" + tags.map(function (tag) { return _this.getItemHtml(tag); }).join("");
-    };
-    VenusExpansion.getGainsHtml = function (content) {
-        return "<div class=\"card_icono icono_gains cnt_gains\"><div class=\"outer_gains\">".concat(content, "</div></div>");
-    };
-    VenusExpansion.getProductionHtml = function () {
-        var lines = [];
-        for (var _i = 0; _i < arguments.length; _i++) {
-            lines[_i] = arguments[_i];
-        }
-        var content = lines.map(function (line) { return "<div class=\"production_line cnt_gains\">".concat(line, "</div>"); }).join("");
-        return "<div class=\"card_icono icono_prod\"><div class=\"outer_production\">".concat(content, "</div></div>");
-    };
-    VenusExpansion.getActionHtml = function (action) {
-        var _this = this;
-        var _a = action[0] == ":" ? action.slice(3) : [null, action], cost = _a[0], gain = _a[1];
-        var getItems = function (expr) {
-            var items = CustomRenders.parseExprItem(expr, 0);
-            return _this.getGainsHtml(items.map(function (item) { var _a; return _this.getIconsHtml(item, (_a = item.qty) !== null && _a !== void 0 ? _a : 1); }).join(""));
-        };
-        return (cost ? getItems(cost) : "") + this.getItemHtml(":") + getItems(gain);
-    };
-    VenusExpansion.getActionLinesHtml = function (lines) {
-        return lines.map(function (line, index) { return "<div class=\"groupline\">".concat(index ? _("OR") + "&nbsp;" : "").concat(line, "</div>"); }).join("");
     };
     /** ores(Floater,Venus) has the same name as ores(Floater) */
     VenusExpansion.removeVenusTarget = function (operation) {
@@ -8194,15 +8141,14 @@ var VenusExpansion = /** @class */ (function () {
     };
     /** Requirements that the common code cannot draw */
     VenusExpansion.getRequirementIcon = function (what) {
-        var _this = this;
         if (what == "v")
-            return "%" + this.getItemHtml("venus_scale");
+            return "%" + CardIcons.getItemHtml("venus_scale");
         if (what == "tr" || what == "tagVenus")
-            return this.getItemHtml(what);
+            return CardIcons.getItemHtml(what);
         if (what == "resFloater")
-            return this.getItemHtml("res_Floater");
+            return CardIcons.getItemHtml("res_Floater");
         if (/^tag\w+ tag/.test(what))
-            return what.split(" ").map(function (tag) { return _this.getItemHtml(tag); }).join("");
+            return what.split(" ").map(function (tag) { return CardIcons.getItemHtml(tag); }).join("");
         return undefined;
     };
     VenusExpansion.getRequirementText = function (what, mode) {

@@ -312,29 +312,17 @@ $panel-height: 952;
   }
 }
 
-// a resource that only a Venus card can get
 .venus_target {
-  position: relative;
+  @extend %tag_target;
 
   &::after {
-    content: "";
-    position: absolute;
-    top: -25%;
-    right: -25%;
-    width: 60%;
-    aspect-ratio: 1;
     background: url(img/venus/tag.png) center / contain no-repeat;
   }
 }
 
 .venus_main {
-  // one line for each choice
   .card_action_icono:has(.groupline) {
-    flex-direction: column;
-
-    .card_icono {
-      height: fit-content;
-    }
+    @extend %action_lines;
   }
 
   .card_action .card_action_text {

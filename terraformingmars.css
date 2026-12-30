@@ -4939,10 +4939,10 @@
   background: url(img/colonies/trade.png) center/contain no-repeat;
 }
 
-.jovian_target {
+.venus_target, .jovian_target {
   position: relative;
 }
-.jovian_target::after {
+.venus_target::after, .jovian_target::after {
   content: "";
   position: absolute;
   top: -25%;
@@ -4955,10 +4955,10 @@
   background: url(img/badges.png) -600% 0/1300% 100%;
 }
 
-.mcompact .cardstack[data-currentview="1"] .card.colo_main .card_action_icono:has(.groupline) {
+.venus_main .card_action_icono:has(.groupline), .mcompact .cardstack[data-currentview="1"] .card.colo_main .card_action_icono:has(.groupline) {
   flex-direction: column;
 }
-.mcompact .cardstack[data-currentview="1"] .card.colo_main .card_action_icono:has(.groupline) .card_icono {
+.venus_main .card_action_icono:has(.groupline) .card_icono, .mcompact .cardstack[data-currentview="1"] .card.colo_main .card_action_icono:has(.groupline) .card_icono {
   height: fit-content;
 }
 
@@ -12511,25 +12511,10 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   background: url(img/venus/tag.png) center/contain no-repeat;
 }
 
-.venus_target {
-  position: relative;
-}
 .venus_target::after {
-  content: "";
-  position: absolute;
-  top: -25%;
-  right: -25%;
-  width: 60%;
-  aspect-ratio: 1;
   background: url(img/venus/tag.png) center/contain no-repeat;
 }
 
-.venus_main .card_action_icono:has(.groupline) {
-  flex-direction: column;
-}
-.venus_main .card_action_icono:has(.groupline) .card_icono {
-  height: fit-content;
-}
 .venus_main .card_action .card_action_text {
   box-sizing: border-box;
   padding: 0 4%;
