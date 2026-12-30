@@ -56,8 +56,7 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] Amazonis has its own Venus board, up to 33%: the last three steps are 1% each
   - [x] City areas: the art has no names. Luna and Dawn City are next to the Moon and Mercury in the picture, the order of
     Stratopolis and Maxwell Base is from the open source version
-  - [x] Icons, requirements and tooltips of the 39 simple cards
-  - [ ] Icons, requirements and tooltips of the other cards
+  - [x] Icons, requirements and tooltips of all 49 cards, in both themes and in the synthetic view
 - [ ] Bugs of the existing game in [TODO_VENUS.md](TODO_VENUS.md), on `main`
 
 ## Ground rules

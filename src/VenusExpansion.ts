@@ -62,7 +62,7 @@ class VenusExpansion {
 
     renders.customcard_effect_258 = () => `${this.getItemHtml("tagVenus")}<div class="effect_separator">:</div>${this.getItemHtml("m", -2)}`;
     renders.customcard_action_222 = () =>
-      `<div class="groupline">${this.getItemHtml(":")}${this.getItemHtml("ores_Floater")}</div>` +
+      `<div class="groupline">${this.getItemHtml(":")}${this.getGainsHtml(this.getItemHtml("ores_Floater"))}</div>` +
       `<div class="groupline">${this.getItemHtml("tagVenus")}&nbsp;:&nbsp;${this.getItemHtml("res_Floater")}&nbsp;=&nbsp;${this.getItemHtml("m", 3)}</div>`;
     renders.customcard_action_251 = () =>
       this.getActionLinesHtml([this.getItemHtml(":") + this.getItemHtml("res"), "X&nbsp;" + this.getItemHtml("res_Microbe") + this.getItemHtml(":") + this.getItemHtml("m", "3X")]);
@@ -85,7 +85,12 @@ class VenusExpansion {
   private static getItemHtml(key: string, count: number | string = 1, sign: string = "") {
     const item = CustomRenders.getParse(key);
     item.production = false; // getProductionHtml has the box
-    return (sign ? `<div class="plusminus">${sign}</div>` : "") + CustomRenders.parseSingleItemToHTML(item, count as number);
+    return (sign ? `<div class="plusminus">${sign}</div>` : "") + this.getIconsHtml(item, count);
+  }
+
+  /** The number is before an icon that is not repeated, there 1 means nothing */
+  private static getIconsHtml(item: any, count: number | string) {
+    return CustomRenders.parseSingleItemToHTML(item, item.norepeat && count == 1 ? undefined : (count as number));
   }
 
   private static getPerHtml(...tags: string[]) {
@@ -105,7 +110,7 @@ class VenusExpansion {
     const [cost, gain] = action[0] == ":" ? action.slice(3) : [null, action];
     const getItems = (expr: any) => {
       const items = CustomRenders.parseExprItem(expr, 0);
-      return this.getGainsHtml(items.map((item: any) => CustomRenders.parseSingleItemToHTML(item, item.qty ?? 1)).join(""));
+      return this.getGainsHtml(items.map((item: any) => this.getIconsHtml(item, item.qty ?? 1)).join(""));
     };
     return (cost ? getItems(cost) : "") + this.getItemHtml(":") + getItems(gain);
   }

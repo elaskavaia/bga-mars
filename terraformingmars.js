@@ -7988,7 +7988,7 @@ var VenusExpansion = /** @class */ (function () {
         };
         renders.customcard_effect_258 = function () { return "".concat(_this.getItemHtml("tagVenus"), "<div class=\"effect_separator\">:</div>").concat(_this.getItemHtml("m", -2)); };
         renders.customcard_action_222 = function () {
-            return "<div class=\"groupline\">".concat(_this.getItemHtml(":")).concat(_this.getItemHtml("ores_Floater"), "</div>") +
+            return "<div class=\"groupline\">".concat(_this.getItemHtml(":")).concat(_this.getGainsHtml(_this.getItemHtml("ores_Floater")), "</div>") +
                 "<div class=\"groupline\">".concat(_this.getItemHtml("tagVenus"), "&nbsp;:&nbsp;").concat(_this.getItemHtml("res_Floater"), "&nbsp;=&nbsp;").concat(_this.getItemHtml("m", 3), "</div>");
         };
         renders.customcard_action_251 = function () {
@@ -8019,7 +8019,11 @@ var VenusExpansion = /** @class */ (function () {
         if (sign === void 0) { sign = ""; }
         var item = CustomRenders.getParse(key);
         item.production = false; // getProductionHtml has the box
-        return (sign ? "<div class=\"plusminus\">".concat(sign, "</div>") : "") + CustomRenders.parseSingleItemToHTML(item, count);
+        return (sign ? "<div class=\"plusminus\">".concat(sign, "</div>") : "") + this.getIconsHtml(item, count);
+    };
+    /** The number is before an icon that is not repeated, there 1 means nothing */
+    VenusExpansion.getIconsHtml = function (item, count) {
+        return CustomRenders.parseSingleItemToHTML(item, item.norepeat && count == 1 ? undefined : count);
     };
     VenusExpansion.getPerHtml = function () {
         var _this = this;
@@ -8045,7 +8049,7 @@ var VenusExpansion = /** @class */ (function () {
         var _a = action[0] == ":" ? action.slice(3) : [null, action], cost = _a[0], gain = _a[1];
         var getItems = function (expr) {
             var items = CustomRenders.parseExprItem(expr, 0);
-            return _this.getGainsHtml(items.map(function (item) { var _a; return CustomRenders.parseSingleItemToHTML(item, (_a = item.qty) !== null && _a !== void 0 ? _a : 1); }).join(""));
+            return _this.getGainsHtml(items.map(function (item) { var _a; return _this.getIconsHtml(item, (_a = item.qty) !== null && _a !== void 0 ? _a : 1); }).join(""));
         };
         return (cost ? getItems(cost) : "") + this.getItemHtml(":") + getItems(gain);
     };

@@ -377,24 +377,15 @@ $panel-height: 952;
       height: fit-content;
     }
 
-    // the tag sticks out
-    .card_icono:has(.venus_target) {
-      margin-right: calc(var(--card-width) * 0.03);
+    .icono_prod + .card_icono {
+      margin-left: calc(var(--card-width) * 0.03);
     }
 
-    // two lines of production leave less room for the text
-    &:has(.production_line + .production_line) {
-      align-content: flex-start;
-      padding: 0 2%;
-
-      .card_icono {
-        --resourcesize: calc(var(--card-width) * 0.095);
-      }
-
-      .outer_production {
-        padding-top: 0;
-        padding-bottom: 0;
-      }
+    // the tag sticks out, and the text after an icon needs room
+    :not(.outer_redborder) > .venus_target,
+    .tracker_tagVenus:has(+ .cardback),
+    .venus_icon:not(:has(+ .venus_icon)) {
+      margin-right: calc(var(--card-width) * 0.03);
     }
 
     &.rows.hasvp .card_tt {
@@ -409,6 +400,51 @@ $panel-height: 952;
       width: var(--vp-size);
       height: 100%;
       shape-outside: inset(calc(100% - var(--vp-size)) 0 0 0);
+    }
+  }
+
+  // as on the printed card: the action leaves less room, the icons are above each other and the text is next to them
+  // :where() keeps it weaker than the rule that hides the effect in the synthetic view
+  &:where([data-card-type="2"]) .card_effect:has(.tracker_city) {
+    display: grid;
+    grid-template-columns: auto 1fr var(--vp-size);
+    justify-items: center;
+
+    .groupline {
+      flex-direction: column;
+    }
+
+    .card_icono {
+      grid-column: 1;
+      margin-left: 0;
+    }
+
+    .after {
+      position: absolute;
+      top: 0;
+      right: 0;
+    }
+
+    .card_tt {
+      grid-area: 1 / 2 / span 2;
+      margin-top: calc(var(--card-width) * 0.04); // below the blue bar
+      --vp-size: 0px; // the points have their own column
+    }
+  }
+
+  // two lines of production leave less room for the text, and so does the action of a blue city
+  .card_effect:has(.production_line + .production_line),
+  &:where([data-card-type="2"]) .card_effect:has(.tracker_city) {
+    align-content: flex-start;
+    padding: 0 2%;
+
+    .card_icono {
+      --resourcesize: calc(var(--card-width) * 0.095);
+    }
+
+    .outer_production {
+      padding-top: 0;
+      padding-bottom: 0;
     }
   }
 

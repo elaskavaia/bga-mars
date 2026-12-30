@@ -291,6 +291,8 @@ describe("Client page", function () {
         expect(getPart("card_main_243", ".card_prereq")).to.contain("max 14%").and.contain("venus_icon");
         expect(getPart("card_main_243", ".card_action_icono")).to.contain("tracker_resAsteroid").and.contain("venus_icon");
         expect(getPart("card_main_222", ".card_action_icono")).to.contain("tracker_tagVenus").and.contain("tracker_resFloater").and.contain("tracker_m");
+        expect(getPart("card_main_222", ".card_action_icono"), "a single icon has no number").to.not.contain("1&nbsp;");
+        expect(getPart("card_main_223", ".card_action_icono")).to.contain("2&nbsp;").and.not.contain("1&nbsp;");
         expect(getPart("card_main_214", ".card_prereq")).to.contain("5").and.contain("tracker_resFloater");
         expect(getPart("card_main_239", ".card_prereq")).to.match(/tracker_tagVenus.*tracker_tagEarth.*tracker_tagJovian/).and.not.contain("tagWild");
         expect(getPart("card_main_252", ".card_prereq")).to.contain("25").and.contain("tracker_tr");

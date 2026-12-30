@@ -12508,19 +12508,13 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
 .venus_main .card_effect .card_icono {
   height: fit-content;
 }
-.venus_main .card_effect .card_icono:has(.venus_target) {
+.venus_main .card_effect .icono_prod + .card_icono {
+  margin-left: calc(var(--card-width) * 0.03);
+}
+.venus_main .card_effect :not(.outer_redborder) > .venus_target,
+.venus_main .card_effect .tracker_tagVenus:has(+ .cardback),
+.venus_main .card_effect .venus_icon:not(:has(+ .venus_icon)) {
   margin-right: calc(var(--card-width) * 0.03);
-}
-.venus_main .card_effect:has(.production_line + .production_line) {
-  align-content: flex-start;
-  padding: 0 2%;
-}
-.venus_main .card_effect:has(.production_line + .production_line) .card_icono {
-  --resourcesize: calc(var(--card-width) * 0.095);
-}
-.venus_main .card_effect:has(.production_line + .production_line) .outer_production {
-  padding-top: 0;
-  padding-bottom: 0;
 }
 .venus_main .card_effect.rows.hasvp .card_tt {
   width: calc(94% - var(--vp-size));
@@ -12531,6 +12525,39 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
   width: var(--vp-size);
   height: 100%;
   shape-outside: inset(calc(100% - var(--vp-size)) 0 0 0);
+}
+.venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) {
+  display: grid;
+  grid-template-columns: auto 1fr var(--vp-size);
+  justify-items: center;
+}
+.venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) .groupline {
+  flex-direction: column;
+}
+.venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) .card_icono {
+  grid-column: 1;
+  margin-left: 0;
+}
+.venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) .after {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) .card_tt {
+  grid-area: 1/2/span 2;
+  margin-top: calc(var(--card-width) * 0.04);
+  --vp-size: 0px;
+}
+.venus_main .card_effect:has(.production_line + .production_line), .venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) {
+  align-content: flex-start;
+  padding: 0 2%;
+}
+.venus_main .card_effect:has(.production_line + .production_line) .card_icono, .venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) .card_icono {
+  --resourcesize: calc(var(--card-width) * 0.095);
+}
+.venus_main .card_effect:has(.production_line + .production_line) .outer_production, .venus_main:where([data-card-type="2"]) .card_effect:has(.tracker_city) .outer_production {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 .venus_main .card_decor {
   --vp-size: calc(var(--card-width) * 0.13);
