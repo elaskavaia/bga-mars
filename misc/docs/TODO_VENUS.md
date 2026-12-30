@@ -28,8 +28,6 @@ They are also on `main`, so each fix gets its own commit, without any Venus code
   `p` with icons inside of the HTML it got back. A key `v` for Venus in `CustomRenders.parses` makes it worse.
 * [ ] `getCountOfUniqueTags` allows one tag type too many in games without Venus: with all 10 types and a wild tag it
   returns 11. `tagVenus` in tracker_material.csv counts as a type in every game.
-* [ ] With Live Scoring the score of the players is old after production, until the next action. Production can change who
-  leads an award (heat, M). `effect_production` does not send `notifyScoringUpdate`.
 * [ ] A corporation with a mandatory first action (`a1`) that passes instead never gets it. By RULES_FAQ.md it is then the
   first action of generation 2. `Operation_turn::getSpecialAction` only looks at `game_actions == 1`.
 * [ ] Draw until a tag never ends if no card with the tag is left in the deck and discard: the discard is shuffled into the
