@@ -278,3 +278,141 @@ $panel-height: 952;
     outline: 3px solid blue;
   }
 }
+
+/* Project cards. There is no art for them yet, so both themes draw them like the digital theme draws the base game */
+.badge.tag_Venus {
+  .card & {
+    background: url(img/venus/tag.png) center / contain no-repeat;
+  }
+}
+
+// a resource that only a Venus card can get
+.venus_target {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -25%;
+    right: -25%;
+    width: 60%;
+    aspect-ratio: 1;
+    background: url(img/venus/tag.png) center / contain no-repeat;
+  }
+}
+
+.venus_main {
+  // one line for each choice
+  .card_action_icono:has(.groupline) {
+    flex-direction: column;
+
+    .card_icono {
+      height: fit-content;
+    }
+  }
+
+  .card_action .card_action_text {
+    box-sizing: border-box;
+    padding: 0 4%;
+  }
+
+  &.card_main_234 .card_title {
+    font-size: calc(var(--card-width) * 0.058); // the longest name
+  }
+
+  .card_illustration {
+    background: radial-gradient(circle at 50% 120%, #fff3c4, #e0a030 45%, #8a4a14 80%, #3b1c0a);
+  }
+
+  .card_effect {
+    .card_tt {
+      font-size: calc(var(--card-width) * 0.036);
+      margin-left: 3%;
+      overflow: visible; // its height does not count the lines that the points push down
+    }
+
+    // text next to the icons when it has room there, otherwise under them
+    &.cols,
+    &.oneline {
+      flex-flow: row wrap;
+      justify-content: flex-start;
+
+      .groupline {
+        width: fit-content;
+      }
+
+      .card_tt {
+        flex: 1 1 40%;
+        width: auto !important; // the basis is enough
+      }
+    }
+
+    .card_icono {
+      height: fit-content;
+    }
+
+    // two lines of production leave less room for the text
+    &:has(.production_line + .production_line) {
+      align-content: flex-start;
+      padding: 0 2%;
+
+      .card_icono {
+        --resourcesize: calc(var(--card-width) * 0.095);
+      }
+
+      .outer_production {
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+    }
+
+    &.rows.hasvp .card_tt {
+      width: calc(94% - var(--vp-size));
+    }
+
+    // the text goes around the victory points
+    &.hasvp:not(.rows) .card_tt::before,
+    &.oneline.hasvp .card_tt::before {
+      content: "";
+      float: right;
+      width: var(--vp-size);
+      height: 100%;
+      shape-outside: inset(calc(100% - var(--vp-size)) 0 0 0);
+    }
+  }
+
+  .card_decor {
+    --vp-size: calc(var(--card-width) * 0.13);
+
+    &:has(.vp_custom) {
+      --vp-size: calc(var(--card-width) * 0.21);
+    }
+  }
+
+  .mfull & {
+    .card_decor {
+      display: block;
+    }
+
+    .card_effect {
+      font-size: calc(var(--card-width) * 0.07);
+    }
+
+    // this theme shows them on the card itself
+    .minidiscount,
+    .discountarrow,
+    .card_resource_holder {
+      display: none;
+    }
+  }
+}
+
+.tooltipimage.venus_main {
+  display: none;
+}
+
+// stand-in until there is art: a grey rock on black
+.tracker_resAsteroid {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23222' stroke='%23777' stroke-width='2' d='M1 1h38v38H1z'/%3E%3Cpath fill='%23999' d='M7 15l8-6 11 1 8 8-1 10-8 5-10-3-7-6z'/%3E%3Cpath fill='%23ccc' d='M7 15l8-6 11 1-5 6-8 3z'/%3E%3Cpath fill='%23666' d='M34 18l-1 10-8 5-4-8 5-6zM12 22l4 1-1 4-4-2z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}

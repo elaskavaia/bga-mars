@@ -195,5 +195,6 @@ class VLayout {
       if (this.game.getMapNumber() == 4 || this.game.isVenusExpansionEnabled() || tokenNode.id == "card_stanproj_7")
         tokenNode.dataset.cost = displayInfo.cost != 0 ? displayInfo.cost : "X";
     }
+    VenusExpansion.createHtmlForCardboardCard(this.game, tokenNode, displayInfo);
   }
 }

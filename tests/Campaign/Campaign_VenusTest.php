@@ -12,6 +12,9 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
     private const VENUPHILE = "award_6";
     /** Holds floaters, from Colonies */
     private const JOVIAN_LANTERNS = "card_main_C18";
+    private const GYROPOLIS = "card_main_230";
+    private const ROBOTIC_WORKFORCE = "card_main_86";
+    private const STRATOSPHERIC_BIRDS = "card_main_249";
     private const AIR_SCRAPPING = "card_stanproj_9";
     private const LAST_SOLO_GENERATION = 14;
 
@@ -43,6 +46,35 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
 
         $this->assertTracker(16, "v");
         $this->assertTrackers(self::FIRST, ["tr" => 22]);
+    }
+
+    /** Production for 2 different tags, a wild tag is only one of them */
+    public function testGyropolisCountsWildTagOnce(): void {
+        $this->start();
+        $this->setTagsForGyropolis();
+        $this->game->tokens->moveToken(self::GYROPOLIS, "hand_" . self::FIRST);
+        $this->respond(self::FIRST, "card", self::GYROPOLIS);
+
+        $this->assertTrackers(self::FIRST, ["pe" => 1, "pm" => 3 + 2 + 1]);
+    }
+
+    public function testRoboticWorkforceCopiesProductionForTags(): void {
+        $this->start();
+        $this->setTagsForGyropolis();
+        $this->putInPlay(self::FIRST, self::GYROPOLIS);
+        $this->game->tokens->moveToken(self::ROBOTIC_WORKFORCE, "hand_" . self::FIRST);
+        $this->respond(self::FIRST, "card", self::ROBOTIC_WORKFORCE);
+        $this->respond(self::FIRST, "copybu", self::GYROPOLIS);
+
+        $this->assertTrackers(self::FIRST, ["pe" => 1, "pm" => 3 + 2 + 1]);
+    }
+
+    public function testFloaterPaymentNamesTheFloater(): void {
+        $this->start();
+        $operation = $this->game->getOperationInstanceFromType("nres(Floater)", self::FIRST, 1, self::STRATOSPHERIC_BIRDS);
+
+        $name = $operation->arg()["args"]["name"];
+        $this->assertSame($this->game->getTokenName("tagFloater"), $name["args"]["restype_name"], "the card itself holds animals");
     }
 
     public function testNothingIsRaisedAtMaximum(): void {
@@ -225,6 +257,11 @@ final class Campaign_VenusTest extends AbstractCampaignTestCase {
             $this->assertNotEmpty($targets);
             $this->assertSame([], array_intersect(array_column(self::provideCityAreas(), 1), $targets), $type);
         }
+    }
+
+    private function setTagsForGyropolis(): void {
+        $color = self::FIRST;
+        $this->setTrackers(["tagVenus_$color" => 3, "tagEarth_$color" => 2, "tagWild_$color" => 1, "pe_$color" => 3, "pm_$color" => 0]);
     }
 
     private function getHoverlordError(): int {

@@ -49,11 +49,17 @@ class Operation_copybu extends AbsOperation {
         if (!$r) return '';
         $parsed = $this->game->parseOpExpression("nop,$r");
         $res = [];
+        $counter = '';
         foreach ($parsed->args as $arg) {
             $subrule = OpExpression::str($arg);
+            if (startsWith($subrule, 'counter(')) {
+                $counter = "$subrule,"; // it is the count of the next rule
+                continue;
+            }
             $un = $arg->toUnranged();
             $isprod = $this->game->getRulesFor("op_$un", 'opp', 0);
-            if ($isprod) $res[] = $subrule;
+            if ($isprod) $res[] = $counter . $subrule;
+            $counter = '';
         }
         return implode(",", $res);
     }

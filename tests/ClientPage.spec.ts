@@ -31,8 +31,8 @@ describe("Client page", function () {
     const results = await Promise.allSettled([
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
-      play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 2 }),
-      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 8, seed: 1 }),
+      play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 6 }),
+      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 8, seed: 9 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -189,6 +189,34 @@ describe("Client page", function () {
       const areas = Array.from(page.document.querySelectorAll("#venus_board .hex")) as HTMLElement[];
       expect(areas.map((area) => area.dataset.name)).to.deep.equal(["Luna Metropolis", "Dawn City", "Stratopolis", "Maxwell Base"]);
       expect(page.tooltips.hex_0_4).to.contain("Reserved For").and.not.contain("Coordinates");
+    });
+
+    for (const [theme, prefs] of [["digital", {}], ["cardboard", CARDBOARD_THEME]] as const) {
+      it(`draws the cards in the ${theme} theme`, () => {
+        const { document, game } = loadPage({ ...games.venus("gamedatas"), prefs });
+        const getPart = (card: string, part: string) => {
+          if (!document.getElementById(card)) game.syncTokenDisplayInfo(game.createDivNode(card, "", "limbo"));
+          return document.querySelector(`#${card} ${part}`).innerHTML;
+        };
+        expect(getPart("card_main_236", ".card_effect")).to.contain("tracker_tagEarth").and.contain("tracker_city");
+        expect(getPart("card_main_248", ".card_action_icono")).to.contain("tracker_resFloater venus_target");
+        expect(getPart("card_main_248", ".card_vp")).to.contain("1/3").and.contain("tracker_resFloater");
+        expect(getPart("card_main_243", ".card_prereq")).to.contain("max 14%").and.contain("venus_icon");
+        expect(getPart("card_main_243", ".card_action_icono")).to.contain("tracker_resAsteroid").and.contain("venus_icon");
+        expect(getPart("card_main_214", ".card_prereq")).to.contain("5").and.contain("tracker_resFloater");
+        expect(getPart("card_main_252", ".card_prereq")).to.contain("25").and.contain("tracker_tr");
+
+        const cards = Object.keys(game.gamedatas.token_types).filter((id) => /^card_main_2/.test(id) && game.gamedatas.token_types[id].deck == "Venus");
+        expect(cards).to.have.lengthOf.at.least(39);
+        for (const card of cards) expect(getPart(card, ".card_decor"), card).to.not.match(/undefined|%res%|counter\(/);
+      });
+    }
+
+    it("explains the requirements of the cards", () => {
+      const getRequirement = (card: string) => page.game.generateCardTooltip(page.game.getTokenDisplayInfo(card));
+      expect(getRequirement("card_main_227")).to.contain("Requires Venus 10%.");
+      expect(getRequirement("card_main_243")).to.contain("Venus must be 14% or lower.");
+      expect(getRequirement("card_main_252")).to.contain("Requires that you have at least 25 TR.");
     });
 
     it("shows the projects of both expansions in the panel, with cost", () => {

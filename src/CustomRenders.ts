@@ -231,6 +231,7 @@ class CustomRenders {
     if (op == "!") {
       let opId = `op_${arg}`;
       if (arg.includes("ores")) {
+        arg = VenusExpansion.removeVenusTarget(arg);
         arg = arg.replace("ores(Microbe)", "resMicrobe");
         arg = arg.replace("ores(Animal)", "resAnimal");
         arg = arg.replace("ores(Floater)", "resFloater");
@@ -334,6 +335,7 @@ class CustomRenders {
       item = item.replace("counter(", "").replace(")", "");
     }
 
+    item = VenusExpansion.getIconKey(item);
     item = item.replace("ores(Microbe)", "ores_Microbe");
     item = item.replace("ores(Animal)", "ores_Animal");
     item = item.replace("ores(Floater)", "ores_Floater");
@@ -513,7 +515,7 @@ class CustomRenders {
     }
 
     let suffix = "";
-    let icon = CustomRenders.parseActionsToHTML(what);
+    let icon = VenusExpansion.getRequirementIcon(what) ?? CustomRenders.parseActionsToHTML(what);
     switch (what) {
       case "o":
         suffix = "%";
@@ -578,7 +580,8 @@ class CustomRenders {
     if (op == "<=") {
       mode = "max";
     }
-    let ret = "";
+    let ret = VenusExpansion.getRequirementText(what, mode);
+    if (ret) return ret.replace("$v", String(qty));
     switch (what) {
       case "o":
         ret = mode == "min" ? _("Requires $v% Oxygen.") : _("Oxygen must be $v% or less.");

@@ -24,10 +24,12 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] End of generation stops for the choice of the first player: operation `gov`, then `solar` does the rest
   - [x] Parameter and ocean without rewards, triggers still work. The ocean at 0 C and the temperature step at 8% oxygen
     still happen, the rulebook is not clear about it, the open source version does the same
-- [ ] The 39 simple cards
-  - [ ] Material for the cards
+- [x] The 39 simple cards
+  - [x] Material for the cards
+  - [x] Look of the cards until the art comes: both themes draw them like the digital theme draws the base game, with a
+    plain background instead of the art
   - [x] 4 city areas outside of Mars, the cards that use them come later
-  - [ ] Asteroid resource
+  - [x] Asteroid resource, its icon is a drawn stand-in until there is art
 - [ ] New operations: 4 projects, 2 corporations
 - [ ] Shared code changes: 6 projects, 3 corporations
 - [ ] Client
@@ -41,7 +43,8 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [ ] Amazonis has its own Venus board, up to 33%
   - [x] City areas: the art has no names. Luna and Dawn City are next to the Moon and Mercury in the picture, the order of
     Stratopolis and Maxwell Base is from the open source version
-  - [ ] Cards, requirements and tooltips. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
+  - [x] Icons, requirements and tooltips of the 39 simple cards
+  - [ ] Icons, requirements and tooltips of the other cards. Fix the requirement of C48 first (see TODO_VENUS.md), it breaks
     more with an icon for `v`
 - [ ] Bugs of the existing game in [TODO_VENUS.md](TODO_VENUS.md), on `main`
 
@@ -78,6 +81,10 @@ Venus-related files we do have, in `~/Develop/bga/bga-assets/Mars`:
     the normal one
   - Venus icon, Venus tag, floater, wild resource, Hoverlord, Venuphile - small, from the PDF
 - `Colonies/floater.png` - floater icon
+- `Venus/FireShot Capture 187 - TM Cards List - [ssimeonoff.github.io].pdf` - all 49 projects and 5 corporations, from a fan
+  site. Reference for icons and text, not for use in the game. The 3 cards at the end are for Turmoil. Compared with
+  `misc/other/data.txt` by eye: costs are the same. In `data.txt` these were wrong and are fixed: Venusian Plants (261) has a plant tag, not
+  microbe. Venus Soils (257), not Venus Soil. Venusian Insects (260) holds microbes
 
 Still missing:
 

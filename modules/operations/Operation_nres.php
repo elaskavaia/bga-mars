@@ -33,6 +33,13 @@ class Operation_nres extends AbsOperation {
     }
 
     protected function getOpName() {
+        $param = $this->getParam(0);
+        if ($param) {
+            return ['log' => clienttranslate('Remove ${restype_name} from any of your cards'),  "args" => [
+                'restype_name' => $this->game->getTokenName("tag$param"),
+                'i18n' => ['restype_name']
+            ]];
+        }
         $card = $this->getContext();
         $par = $this->game->getRulesFor($card, 'holds', '');
         return ['log' => clienttranslate('Remove ${restype_name} from ${card_name}'),  "args" => [

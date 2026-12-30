@@ -2579,6 +2579,7 @@ var CustomRenders = /** @class */ (function () {
         if (op == "!") {
             var opId = "op_".concat(arg);
             if (arg.includes("ores")) {
+                arg = VenusExpansion.removeVenusTarget(arg);
                 arg = arg.replace("ores(Microbe)", "resMicrobe");
                 arg = arg.replace("ores(Animal)", "resAnimal");
                 arg = arg.replace("ores(Floater)", "resFloater");
@@ -2692,6 +2693,7 @@ var CustomRenders = /** @class */ (function () {
         if (item.includes("counter(")) {
             item = item.replace("counter(", "").replace(")", "");
         }
+        item = VenusExpansion.getIconKey(item);
         item = item.replace("ores(Microbe)", "ores_Microbe");
         item = item.replace("ores(Animal)", "ores_Animal");
         item = item.replace("ores(Floater)", "ores_Floater");
@@ -2843,6 +2845,7 @@ var CustomRenders = /** @class */ (function () {
         return ret;
     };
     CustomRenders.parsePrereqToHTML = function (pre) {
+        var _a;
         if (!pre)
             return "";
         var op = "";
@@ -2873,7 +2876,7 @@ var CustomRenders = /** @class */ (function () {
             return "?";
         }
         var suffix = "";
-        var icon = CustomRenders.parseActionsToHTML(what);
+        var icon = (_a = VenusExpansion.getRequirementIcon(what)) !== null && _a !== void 0 ? _a : CustomRenders.parseActionsToHTML(what);
         switch (what) {
             case "o":
                 suffix = "%";
@@ -2937,7 +2940,9 @@ var CustomRenders = /** @class */ (function () {
         if (op == "<=") {
             mode = "max";
         }
-        var ret = "";
+        var ret = VenusExpansion.getRequirementText(what, mode);
+        if (ret)
+            return ret.replace("$v", String(qty));
         switch (what) {
             case "o":
                 ret = mode == "min" ? _("Requires $v% Oxygen.") : _("Oxygen must be $v% or less.");
@@ -7908,6 +7913,7 @@ var VLayout = /** @class */ (function () {
             if (this.game.getMapNumber() == 4 || this.game.isVenusExpansionEnabled() || tokenNode.id == "card_stanproj_7")
                 tokenNode.dataset.cost = displayInfo.cost != 0 ? displayInfo.cost : "X";
         }
+        VenusExpansion.createHtmlForCardboardCard(this.game, tokenNode, displayInfo);
     };
     return VLayout;
 }());
@@ -7917,6 +7923,7 @@ var VenusExpansion = /** @class */ (function () {
     }
     /** Has to run before the tokens are placed */
     VenusExpansion.setup = function (game) {
+        this.registerCardParts(game);
         $("ebd-body").classList.add("exp-venus");
         $("tracker_w_param").insertAdjacentHTML("afterend", "<div id=\"tracker_v_param\" class=\"params_line\">\n        <div class=\"token_img venus_icon\"></div>\n        <div class=\"groupline\"><div id=\"tracker_v\" class=\"tracker param\"></div>%</div>\n      </div>");
         $("main_board").insertAdjacentHTML("beforeend", "<div id=\"venus_board\"><div id=\"alt_tracker_v\" class=\"tracker param\"></div></div>");
@@ -7935,6 +7942,126 @@ var VenusExpansion = /** @class */ (function () {
             venus.classList.replace("tracker_tagJovian", "tracker_tagVenus");
             jovian.after(venus);
         });
+    };
+    /** Parts of cards that the common code cannot draw */
+    VenusExpansion.registerCardParts = function (game) {
+        var _this = this;
+        var _a, _b, _c;
+        var renders = CustomRenders;
+        renders.parses.tagVenus = { classes: "tracker badge tracker_tagVenus" };
+        renders.parses.venus_scale = { classes: "token_img venus_icon" };
+        for (var _i = 0, _d = ["Floater", "Microbe", "Animal"]; _i < _d.length; _i++) {
+            var resource = _d[_i];
+            renders.parses["venus_".concat(resource)] = { classes: "token_img tracker_res".concat(resource, " venus_target"), norepeat: true };
+        }
+        // a rule with a counter loses all after it
+        renders.customcard_rules_230 = function () {
+            return _this.getProductionHtml(_this.getItemHtml("npe", 2, "-"), _this.getItemHtml("pm", 1, "+") + _this.getPerHtml("tagVenus", "tagEarth")) +
+                CustomRenders.parseExprToHtml(["city"]);
+        };
+        renders.customcard_rules_231 = function () {
+            return _this.getGainsHtml(_this.getItemHtml("venus_scale")) + _this.getGainsHtml(_this.getItemHtml("venus_Floater") + _this.getPerHtml("tagJovian"));
+        };
+        renders.customcard_rules_232 = function () {
+            return _this.getGainsHtml("".concat(_this.getItemHtml("draw"), "&nbsp;").concat(_("OR"), "&nbsp;3&nbsp;").concat(_this.getItemHtml("tagVenus"), ":&nbsp;").concat(_this.getItemHtml("draw", 3)));
+        };
+        renders.customcard_rules_236 = function () {
+            return _this.getProductionHtml(_this.getItemHtml("pm") + _this.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
+        };
+        renders.customcard_rules_249 = function () { return _this.getGainsHtml(_this.getItemHtml("ores_Floater", 1, "-")); };
+        renders.customcard_rules_250 = function () {
+            return _this.getGainsHtml(_this.getItemHtml("venus_scale")) + _this.getProductionHtml(_this.getItemHtml("pm") + _this.getPerHtml("tagVenus"));
+        };
+        renders.customcard_effect_258 = function () { return "".concat(_this.getItemHtml("tagVenus"), "<div class=\"effect_separator\">:</div>").concat(_this.getItemHtml("m", -2)); };
+        renders.customcard_action_251 = function () {
+            return _this.getActionLinesHtml([_this.getItemHtml(":") + _this.getItemHtml("res"), "X&nbsp;" + _this.getItemHtml("res_Microbe") + _this.getItemHtml(":") + _this.getItemHtml("m", "3X")]);
+        };
+        var _loop_7 = function (card) {
+            if (card.deck != "Venus")
+                return "continue";
+            if (((_b = (_a = card.expr) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b[0]) == "/" && !renders["customcard_action_".concat(card.num)]) {
+                renders["customcard_action_".concat(card.num)] = function () { return _this.getActionLinesHtml(card.expr.a.slice(3).map(function (action) { return _this.getActionHtml(action); })); };
+            }
+            // victory points for resources on the card, i.e. resCard/3
+            if (String(card.vp).startsWith("resCard")) {
+                var count_1 = (_c = card.vp.split("/")[1]) !== null && _c !== void 0 ? _c : "";
+                renders["customcard_vp_".concat(card.num)] = function () { return "<div class=\"vp_qty\">1/".concat(count_1, "</div>") + _this.getItemHtml("res_".concat(card.holds)); };
+            }
+        };
+        for (var _e = 0, _f = Object.values(game.gamedatas.token_types); _e < _f.length; _e++) {
+            var card = _f[_e];
+            _loop_7(card);
+        }
+    };
+    VenusExpansion.getItemHtml = function (key, count, sign) {
+        if (count === void 0) { count = 1; }
+        if (sign === void 0) { sign = ""; }
+        var item = CustomRenders.getParse(key);
+        item.production = false; // getProductionHtml has the box
+        return (sign ? "<div class=\"plusminus\">".concat(sign, "</div>") : "") + CustomRenders.parseSingleItemToHTML(item, count);
+    };
+    VenusExpansion.getPerHtml = function () {
+        var _this = this;
+        var tags = [];
+        for (var _i = 0; _i < arguments.length; _i++) {
+            tags[_i] = arguments[_i];
+        }
+        return "&nbsp;/&nbsp;" + tags.map(function (tag) { return _this.getItemHtml(tag); }).join("");
+    };
+    VenusExpansion.getGainsHtml = function (content) {
+        return "<div class=\"card_icono icono_gains cnt_gains\"><div class=\"outer_gains\">".concat(content, "</div></div>");
+    };
+    VenusExpansion.getProductionHtml = function () {
+        var lines = [];
+        for (var _i = 0; _i < arguments.length; _i++) {
+            lines[_i] = arguments[_i];
+        }
+        var content = lines.map(function (line) { return "<div class=\"production_line cnt_gains\">".concat(line, "</div>"); }).join("");
+        return "<div class=\"card_icono icono_prod\"><div class=\"outer_production\">".concat(content, "</div></div>");
+    };
+    VenusExpansion.getActionHtml = function (action) {
+        var _this = this;
+        var _a = action[0] == ":" ? action.slice(3) : [null, action], cost = _a[0], gain = _a[1];
+        var getItems = function (expr) {
+            var items = CustomRenders.parseExprItem(expr, 0);
+            return _this.getGainsHtml(items.map(function (item) { var _a; return CustomRenders.parseSingleItemToHTML(item, (_a = item.qty) !== null && _a !== void 0 ? _a : 1); }).join(""));
+        };
+        return (cost ? getItems(cost) : "") + this.getItemHtml(":") + getItems(gain);
+    };
+    VenusExpansion.getActionLinesHtml = function (lines) {
+        return lines.map(function (line, index) { return "<div class=\"groupline\">".concat(index ? _("OR") + "&nbsp;" : "").concat(line, "</div>"); }).join("");
+    };
+    /** ores(Floater,Venus) has the same name as ores(Floater) */
+    VenusExpansion.removeVenusTarget = function (operation) {
+        return operation.replace(/^ores\((\w+),Venus\)/, "ores($1)");
+    };
+    /** The key of the icon in CustomRenders.parses, a key "v" there would replace every letter v, see parseActionsToHTML */
+    VenusExpansion.getIconKey = function (operation) {
+        if (operation == "v")
+            return "venus_scale";
+        return operation.replace(/^ores\((\w+),Venus\)/, "venus_$1").replace("onPay_tagVenus", "tagVenus");
+    };
+    /** Requirements that the common code cannot draw */
+    VenusExpansion.getRequirementIcon = function (what) {
+        if (what == "v")
+            return "%" + this.getItemHtml("venus_scale");
+        if (what == "tr" || what == "tagVenus")
+            return this.getItemHtml(what);
+        if (what == "resFloater")
+            return this.getItemHtml("res_Floater");
+        return undefined;
+    };
+    VenusExpansion.getRequirementText = function (what, mode) {
+        if (what == "v")
+            return mode == "min" ? _("Requires Venus $v%.") : _("Venus must be $v% or lower.");
+        if (what == "tr")
+            return _("Requires that you have at least $v TR.");
+        return "";
+    };
+    /** The cardboard theme has a picture for every card, there are none for Venus yet */
+    VenusExpansion.createHtmlForCardboardCard = function (game, tokenNode, displayInfo) {
+        if (tokenNode.classList.contains("venus_main"))
+            game.createHtmlForToken(tokenNode, displayInfo);
     };
     /** The project is in the panel, but the colonies tile has it printed too, so a click there does the same */
     VenusExpansion.setupColonyProjectOnTile = function (game) {

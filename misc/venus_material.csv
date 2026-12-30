@@ -18,6 +18,15 @@ v|Increase Venus Scale
 gov|World Government Terraforming
 solar|Solar Phase
 
+#resource, both names are only for messages
+#set id={num}
+#set type=tag
+#set create=0
+#set location=params
+tagAsteroid|Asteroid||||||||||||||'nc'=>1
+#set type=resource
+resAsteroid|Asteroid||||||||||||||'nc'=>1
+
 #counter of tags
 #set id=tracker_{num}
 #set type=tracker badge
@@ -69,3 +78,53 @@ tagVenus|Count of Venus tags
 #set create=1
 #set type=stanproj
 9|Air Scrapping|0|v|||15|||||For 15 M€ you get to increase Venus 1 step (and your TR)
+
+#project cards
+#set _tr=text
+#set _tr=text_action
+#set _tr=text_effect
+#set _tr=text_vp
+#set id=card_main_{num}
+#set location=deck_main
+#set create=single
+#set count=1
+#set type=card main venus_main eVenus
+213|Aerial Mappers|2||ores(Floater)/(nres:draw)||11||Venus|1|||Add 1 floater to ANY card, or spend 1 floater here to draw a card.|||'holds' => 'Floater'
+214|Aerosport Tournament|3|counter(all_city)m|||7|resFloater>=5|Event|1||Requires that you have 5 floaters. Gain 1 M€ for each city tile in play.
+215|Air-Scrapping Expedition|3|v,3ores(Floater,Venus)|||13||Event Venus|0||Raise Venus 1 step. Add 3 floaters to ANY VENUS CARD.
+216|Atalanta Planitia Lab|1|2draw|||10|tagScience>=3|Science Venus|2||Requires 3 science tags. Draw 2 cards.
+217|Atmoscoop|1|(2t/2v),2ores(Floater)|||22|tagScience>=3|Space Jovian|1||Requires 3 science tags. Either raise the temperature 2 steps, or raise Venus 2 steps. Add 2 floaters to ANY card.
+220|Dawn City|1|npe,pu,city('Dawn City')|||15|tagScience>=4|City Space|3||Requires 4 science tags. Decrease your energy production 1 step. Increase your titanium production 1 step. Place a city tile ON THE RESERVED AREA.
+221|Deuterium Export|2||res/(nres:pe)||11||Space Energy Venus|0|||Add 1 floater to this card, or spend 1 floater here to increase your energy production 1 step.|||'holds' => 'Floater'
+223|Extractor Balloons|2|3res|res/(2nres:v)||21||Venus|0||Add 3 floaters to this card.|Add 1 floater to this card, or remove 2 floaters here to raise Venus 1 step.|||'holds' => 'Floater'
+224|Extremophiles|2||ores(Microbe)||3|tagScience>=2|Microbe Venus|resCard/3||Requires 2 science tags.|Add 1 microbe to ANY card.||1 VP per 3 microbes on this card.|'holds' => 'Microbe'
+225|Floating Habs|2||2nm:ores(Floater)||5|tagScience>=2|Venus|resCard/2||Requires 2 science tags.|Spend 2 M€ to add 1 floater to ANY card.||1 VP per 2 floaters on this card.|'holds' => 'Floater'
+226|Forced Precipitation|2||(2nm:res)/(2nres:v)||8||Venus|0|||Spend 2 M€ to add 1 floater to this card, or spend 2 floaters here to increase Venus 1 step.|||'holds' => 'Floater'
+227|Freyja Biodomes|1|npe,2pm,(2ores(Microbe,Venus)/2ores(Animal,Venus))|||14|v>=10|Plant Venus|2||Requires Venus 10%. Add 2 microbes or 2 animals TO ANOTHER VENUS CARD. Decrease your energy production 1 step and increase your M€ production 2 steps.
+228|GHG Import from Venus|3|v,3ph|||23||Event Space Venus|0||Raise Venus 1 step. Increase your heat production 3 steps.
+229|Giant Solar Shade|1|3v|||27||Space Venus|0||Raise Venus 3 steps.
+230|Gyropolis|1|2npe,counter('(tagVenus+tagEarth)-(tagWild/2)')pm,city|||20||Building City|0||Decrease your energy production 2 steps. Increase your M€ production 1 step for each Venus and Earth tag you have. Place a city tile.
+231|Hydrogen to Venus|3|v,counter(tagJovian)ores(Floater,Venus)|||11||Event Space|0||Raise Venus 1 step. Add 1 floater to A VENUS CARD for each Jovian tag you have.
+232|Io Sulphur Research|1|counter('((tagVenus>=3)*2)+1')draw|||17||Jovian Science|2||Draw 1 card, or draw 3 cards if you have at least 3 Venus tags.
+233|Ishtar Mining|1|pu|||5|v>=8|Venus|0||Requires Venus 8%. Increase your titanium production 1 step.
+234|Jet Stream Microscrappers|2||(nu:2res)/(2nres:v)||12||Venus|0|||Spend 1 titanium to add 2 floaters to this card, or remove 2 floaters here to raise Venus 1 step.|||'holds' => 'Floater'
+235|Local Shading|2||res/(nres:pm)||4||Venus|0|||Add 1 floater to this card, or spend 1 floater here to raise your M€ production 1 step.|||'holds' => 'Floater'
+236|Luna Metropolis|1|counter(tagEarth)pm,city('Luna Metropolis')|||21||City Earth Space|2||Increase your M€ production 1 step for each Earth tag you have, including this. Place a city tile ON THE RESERVED AREA.
+240|Neutralizer Factory|1|v|||7|v>=10|Venus|0||Requires Venus 10%. Increase Venus 1 step.
+242|Orbital Reflectors|1|2v,2ph|||26||Space Venus|0||Raise Venus 2 steps. Increase your heat production 2 steps.
+243|Rotator Impacts|2||(6nmu:res)/(nres:v)||6|v<=14|Space|0||Venus must be 14% or lower.|Spend 6 M€ to add an asteroid resource to this card (TITANIUM MAY BE USED), or spend 1 resource from this card to increase Venus 1 step.|||'holds' => 'Asteroid'
+246|Spin-Inducing Asteroid|3|2v|||16|v<=10|Event Space|0||Venus must be 10% or lower. Raise Venus 2 steps.
+248|Stratopolis|2|2pm,city('Stratopolis')|2ores(Floater,Venus)||22|tagScience>=2|City Venus|resCard/3||Requires 2 science tags. Increase your M€ production 2 steps. Place a city tile ON THE RESERVED AREA.|Add 2 floaters to ANY VENUS CARD.||1 VP per 3 floaters on this card.|'holds' => 'Floater'
+249|Stratospheric Birds|2|nres(Floater)|res||12|v>=12|Animal Venus|resCard||Requires Venus 12% and that you spend 1 floater from any card.|Add 1 animal to this card.||1 VP for each animal on this card.|'holds' => 'Animal'
+250|Sulphur Exports|1|v,counter(tagVenus)pm|||21||Space Venus|0||Increase Venus 1 step. Increase your M€ production 1 step for each Venus tag you have, including this.
+251|Sulphur-Eating Bacteria|2||res/(counter(resCard,1):(nres,m,m,m))||6|v>=6|Microbe Venus|0||Requires Venus 6%.|Add 1 microbe to this card, or spend any number of microbes here to gain the triple amount of M€.|||'holds' => 'Microbe'
+252|Terraforming Contract|1|4pm|||8|tr>=25|Earth|0||Requires that you have at least 25 TR. Increase your M€ production 4 steps.
+253|Thermophiles|2||ores(Microbe,Venus)/(2nres:v)||9|v>=6|Microbe Venus|0||Requires Venus 6%.|Add 1 microbe to ANY VENUS CARD, or spend 2 microbes here to raise Venus 1 step.|||'holds' => 'Microbe'
+254|Water to Venus|3|v|||9||Event Space|0||Raise Venus 1 step.
+255|Venus Governor|1|2pm|||4|tagVenus>=2|Venus Venus|0||Requires 2 Venus tags. Increase your M€ production 2 steps.
+256|Venus Magnetizer|2||npe:v||7|v>=10|Venus|0||Requires Venus 10%.|Decrease your energy production 1 step to raise Venus 1 step.
+257|Venus Soils|1|v,pp,2ores(Microbe)|||20||Plant Venus|0||Raise Venus 1 step. Increase your plant production 1 step. Add 2 microbes to ANOTHER card.
+258|Venus Waystation|2|||onPay_tagVenus:2m|9||Space Venus|1||||When you play a Venus tag, you pay 2 M€ less for it.
+259|Venusian Animals|2|||play_tagScience:res|15|v>=18|Animal Science Venus|resCard||Requires Venus 18%.||When you play a science tag, including this, add 1 animal to this card.|1 VP for each animal on this card.|'holds' => 'Animal'
+260|Venusian Insects|2||res||5|v>=12|Microbe Venus|resCard/2||Requires Venus 12%.|Add 1 microbe to this card.||1 VP per 2 microbes on this card.|'holds' => 'Microbe'
+261|Venusian Plants|1|v,(ores(Microbe,Venus)/ores(Animal,Venus))|||13|v>=16|Plant Venus|1||Requires Venus 16%. Raise Venus 1 step. Add 1 microbe or 1 animal to ANOTHER VENUS CARD.
