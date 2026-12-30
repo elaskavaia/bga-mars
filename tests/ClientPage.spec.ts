@@ -5,7 +5,7 @@ import * as path from "path";
 import { promisify } from "util";
 
 const fs = require("fs"); // the installed types are older than rmSync
-const { loadPage } = require("./Harness/page");
+const { loadPage, readPage } = require("./Harness/page");
 const CARDBOARD_THEME = { "100": 2 };
 /** What players reported to be in English on buttons, here in German */
 const REPORTED_BUTTONS = {
@@ -52,25 +52,32 @@ describe("Client page", function () {
 
   before(async () => {
     output = fs.mkdtempSync(path.join(os.tmpdir(), "mars-client-"));
-    const play = async (name: string, scenario: any) => {
+    const play = async (name: string, setup: any, steps: any[] = [], prefs = {}) => {
       const dir = path.join(output, name);
       fs.mkdirSync(dir);
       const file = path.join(dir, "scenario.json");
-      fs.writeFileSync(file, JSON.stringify(scenario));
-      const { stdout } = await promisify(execFile)("npm", ["run", "-s", "play:only", "--", file, dir]).catch((error) => {
+      fs.writeFileSync(file, JSON.stringify({ steps: [{ endpoint: "debug_setup", ...setup }, ...steps], prefs }));
+      const { stdout } = await promisify(execFile)("npm", ["run", "-s", "play:only", "--", file, "--output", dir]).catch((error) => {
         throw new Error(`${error.message}\n${error.stdout}`);
       });
       expect(stdout).to.not.contain("SOFT BLOCK", "undo reloads the page on BGA, so updates after it cannot be compared");
-      games[name] = (part: string) => JSON.parse(fs.readFileSync(path.join(dir, `${part}.json`), "utf8"));
+      games[name] = (part: string) =>
+        part == "notifications" ? JSON.parse(fs.readFileSync(path.join(dir, `${part}.json`), "utf8")) : readPage(dir, part);
     };
+    const playRandomly = (name: string, setup: any, moves: any, prefs = {}) =>
+      play(name, setup, [{ endpoint: "debug_play", seed: setup.seed, ...moves }], prefs);
     const results = await Promise.allSettled([
-      play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
-      play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
-      play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 6 }),
-      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 2, seed: 3 }),
+      playRandomly("base", { options: { prelude: 1 }, seed: 15 }, { generation: 8 }),
+      playRandomly("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, seed: 5 }, { generation: 5 }, CARDBOARD_THEME),
+      playRandomly("venus", { options: { venus: 1, colonies: 1 }, seed: 6 }, { generation: 4 }),
+      playRandomly("venusTurn", { options: { venus: 1, colonies: 1 }, seed: 3 }, { moves: 2 }),
       play("solo", { players: 1 }),
       ...Object.entries(REPORTED_BUTTONS).map(([name, { operation }]) =>
-        play(name, { options: { colonies: 1 }, moves: 2, resources: { m: 10, s: 5, u: 5, p: 5, e: 5, pu: 1 }, operation })
+        play(name, { options: { colonies: 1 } }, [
+          { endpoint: "debug_play", moves: 2 },
+          { endpoint: "debug_resources", resources: { m: 10, s: 5, u: 5, p: 5, e: 5, pu: 1 } },
+          { endpoint: "debug_op", type: operation }
+        ])
       )
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;

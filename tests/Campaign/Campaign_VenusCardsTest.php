@@ -192,9 +192,7 @@ final class Campaign_VenusCardsTest extends AbstractCampaignTestCase {
 
     public function testSponsoredAcademiesSkipsWhoLeftAndHidesTheCards(): void {
         $this->start([self::THIRD => ["card_corp_4", "card_main_85"]]);
-        $state = $this->driver->saveState();
-        $state["players"][$this->getPlayerId(self::SECOND)]["player_zombie"] = 1;
-        $this->driver->loadState($state);
+        $this->quit(self::SECOND);
         $before = [$this->countHand(self::SECOND), $this->countHand(self::THIRD)];
         $thirdHand = $this->game->tokens->getTokensInLocation("hand_" . self::THIRD);
 

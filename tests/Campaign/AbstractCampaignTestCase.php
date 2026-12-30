@@ -13,13 +13,14 @@ abstract class AbstractCampaignTestCase extends TestCase {
     /** Trackers when all parameters are at maximum */
     protected const TERRAFORMED = ["o" => 14, "t" => 8, "w" => 9];
 
-    protected GameDriver $driver;
+    protected MarsDriver $driver;
     protected GameWrapper $game;
 
     protected function setUp(): void {
         $this->expectOutputRegex("//"); // the stubs echo the BGA log
         $this->game = new GameWrapper();
-        $this->driver = new GameDriver($this->game);
+        $this->driver = new MarsDriver($this->game, sys_get_temp_dir());
+        $this->driver->setVerbose(0);
     }
 
     public static function provideOneStepShort(): array {
@@ -33,7 +34,7 @@ abstract class AbstractCampaignTestCase extends TestCase {
     /**
      * Starts a game and answers the setup pick of every player, in turn order.
      * @param array $picks by color: the corporation, then the cards to buy
-     * @param array $options as in GameWrapper::setupGame
+     * @param array $options as in GameWrapper::setupForTest
      */
     protected function startWith(array $picks, array $options = []): void {
         $this->driver->start(count($picks), $options);
@@ -58,6 +59,23 @@ abstract class AbstractCampaignTestCase extends TestCase {
     protected function skip(string $color, string $type): void {
         $id = (int) $this->getOperation($color, $type)["id"];
         $this->driver->act($this->getPlayerId($color), "skip", ["oparr" => [$id]]);
+    }
+
+    protected function quit(string $color): void {
+        $this->game->_setPlayerZombie($this->getPlayerId($color));
+        $this->runZombies();
+    }
+
+    /** BGA calls the zombie hook every time the game waits for a player who quit */
+    protected function runZombies(): void {
+        for ($turn = 0; $turn < 20; $turn++) {
+            $playerIds = array_values(array_filter($this->driver->getAwaitedPlayerIds(), $this->game->isZombiePlayer(...)));
+            if (!$playerIds) {
+                return;
+            }
+            $this->driver->runZombie($playerIds[0]);
+        }
+        $this->fail("the game does not go on without the players who quit");
     }
 
     /** A move that the client does not offer, the game also logs it as an error */

@@ -5,11 +5,11 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 final class HarnessTest extends TestCase {
-    private GameDriver $driver;
+    private MarsDriver $driver;
 
     protected function setUp(): void {
         $this->expectOutputRegex("//"); // the stubs echo the BGA log
-        $this->driver = new GameDriver(new GameWrapper());
+        $this->driver = new MarsDriver(new GameWrapper(), sys_get_temp_dir());
     }
 
     private function play(int $moves, int $seed = 1): void {
@@ -39,7 +39,7 @@ final class HarnessTest extends TestCase {
         $this->driver->start(2, [], 5);
         $this->play(40, 5);
         $first = $this->driver->saveState();
-        $this->driver = new GameDriver(new GameWrapper());
+        $this->driver = new MarsDriver(new GameWrapper(), sys_get_temp_dir());
         $this->driver->start(2, [], 5);
         $this->play(40, 5);
         $this->assertEquals($first, $this->driver->saveState());
@@ -56,11 +56,31 @@ final class HarnessTest extends TestCase {
         $this->play(30, 7);
         $expected = $this->driver->saveState();
 
-        $this->driver = new GameDriver(new GameWrapper());
+        $this->driver = new MarsDriver(new GameWrapper(), sys_get_temp_dir());
         $this->driver->loadState($saved);
         $this->assertEquals($saved, $this->driver->saveState());
         $this->play(30, 7);
         $this->assertEquals($expected, $this->driver->saveState());
+    }
+
+    public function testSavedFileKeepsWhoQuitAndWhoIsAwaited() {
+        $this->driver->start(3);
+        $this->driver->game->_setPlayerZombie(12);
+        $this->play(1);
+        $directory = sys_get_temp_dir() . "/harness_test_" . getmypid();
+        $driver = new MarsDriver($this->driver->game, $directory);
+        $driver->saveDbToJson();
+        $expected = $driver->saveState();
+
+        $loaded = new MarsDriver(new GameWrapper(), $directory);
+        $loaded->loadDbFromJson("$directory/db.json");
+        unlink("$directory/db.json");
+        rmdir($directory);
+        $this->assertEquals($expected, $loaded->saveState());
+        $this->assertTrue($loaded->game->isZombiePlayer(12));
+        $this->assertSame($driver->getAwaitedPlayerIds(), $loaded->getAwaitedPlayerIds());
+        $loaded->undo();
+        $this->assertEquals($expected, $loaded->saveState());
     }
 
     public function testFailedActionIsRolledBack() {
@@ -82,7 +102,7 @@ final class HarnessTest extends TestCase {
 
     public function testOnlyActivePlayerCanAct() {
         $this->driver->start(2);
-        (new RandomPlayer($this->driver))->play(100, fn($driver) => $driver->getMainState(10)["name"] == "playerTurnChoice");
+        (new RandomPlayer($this->driver))->play(100, fn($driver) => $driver->getPlayerState(10)["name"] == "playerTurnChoice");
         [$active] = $this->driver->getAwaitedPlayerIds();
         $this->expectException(BgaUserException::class);
         $this->expectExceptionMessage("not active");
@@ -135,6 +155,70 @@ final class HarnessTest extends TestCase {
         $this->driver->act(10, "confirm");
     }
 
+    public function testStepsAreForTheCurrentPlayer() {
+        $this->driver->game->_setCurrentPlayerId(12);
+        $this->driver->runSteps([["endpoint" => "debug_setup"]]);
+        $this->assertEquals(12, $this->driver->game->getCurrentPlayerId());
+
+        $this->driver->runSteps([["endpoint" => "debug_play", "moves" => 2]]);
+        $this->assertEquals(10, $this->driver->game->getCurrentPlayerId());
+        $this->driver->runSteps([["endpoint" => "debug_play", "moves" => 0, "player_id" => 12]]);
+        $this->assertEquals(12, $this->driver->game->getCurrentPlayerId());
+        $this->expectException(InvalidArgumentException::class);
+        $this->driver->runSteps([["endpoint" => "debug_play", "moves" => 0, "player_id" => 14]]);
+    }
+
+    public function testStepsOfPlayersAreChecked() {
+        $this->driver->start(2);
+        $this->expectException(BgaSystemException::class);
+        $this->expectExceptionMessage("confirm is not possible");
+        $this->driver->runSteps([["endpoint" => "action_confirm"]]);
+    }
+
+    public function testStepsSetResourcesAndFinishTheGame() {
+        $this->driver->runSteps([
+            ["endpoint" => "debug_setup", "players" => 1],
+            ["endpoint" => "debug_play", "moves" => 1],
+            ["endpoint" => "debug_resources", "resources" => ["u" => 7]],
+        ]);
+        $this->assertEquals(7, $this->driver->game->getTrackerValue("ff0000", "u"));
+
+        $this->driver->runSteps([["endpoint" => "debug_op", "type" => "2nu"]]);
+        $this->assertEquals(5, $this->driver->game->getTrackerValue("ff0000", "u"));
+
+        $this->driver->runSteps([["endpoint" => "debug_finish"]]);
+        $this->assertTrue($this->driver->isOver());
+        $this->assertSame([], $this->driver->getErrors());
+    }
+
+    public function testUndoGoesBackBeforeRandomMoves() {
+        $this->driver->start(2);
+        $before = $this->driver->saveState();
+        $this->driver->runSteps([["endpoint" => "debug_play", "moves" => 1]]);
+        $this->assertNotEquals($before, $this->driver->saveState());
+        $this->driver->undo();
+        $this->assertEquals($before, $this->driver->saveState());
+    }
+
+    public function testOperationCanStartDuringTheSetupPick() {
+        $this->driver->runSteps([["endpoint" => "debug_setup"], ["endpoint" => "debug_op", "type" => "2nu/2ns"]]);
+        $this->assertEquals("playerTurnChoice", $this->driver->getPlayerState(10)["name"]);
+    }
+
+    public function testEndlessStatesAreFound() {
+        $game = new class extends GameWrapper {
+            function st_gameDispatch() {
+                $this->gamestate->jumpToState(STATE_MULTIPLAYER_DISPATCH);
+            }
+            function st_gameDispatchMultiplayer() {
+                $this->gamestate->jumpToState(STATE_GAME_DISPATCH);
+            }
+        };
+        $this->expectException(BgaSystemException::class);
+        $this->expectExceptionMessage("does not get to a player");
+        (new MarsDriver($game, sys_get_temp_dir()))->start();
+    }
+
     public function testUnknownOption() {
         $this->expectException(InvalidArgumentException::class);
         $this->driver->start(2, ["mercury" => 1]);
@@ -142,7 +226,7 @@ final class HarnessTest extends TestCase {
 
     public function testGamedatasShowsOnlyOwnHand() {
         $this->driver->start(2);
-        $tokens = $this->driver->getGamedatas(10)["tokens"];
+        $tokens = $this->driver->game_getAllDatas()["tokens"];
         $locations = array_count_values(array_column($tokens, "location"));
         $this->assertEquals(12, $locations["draw_ff0000"]);
         $this->assertArrayNotHasKey("draw_008000", $locations);

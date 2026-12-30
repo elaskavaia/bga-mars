@@ -1,1 +1,7 @@
-{ "players": 3, "seed": 1, "options": { "prelude": 1 }, "generation": 6, "finish": true }
+{
+  "steps": [
+    { "endpoint": "debug_setup", "players": 3, "options": { "prelude": 1 } },
+    { "endpoint": "debug_play", "generation": 6 },
+    { "endpoint": "debug_finish" }
+  ]
+}

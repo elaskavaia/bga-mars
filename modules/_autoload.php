@@ -9,6 +9,9 @@ spl_autoload_register(function ($class_name) {
             break;
         case "GameWrapper":
         case "GameDriver":
+        case "HarnessGameInterface":
+        case "LegacyState":
+        case "MarsDriver":
         case "RandomPlayer":
             require_once __DIR__ . "/../tests/Harness/$class_name.php";
             break;

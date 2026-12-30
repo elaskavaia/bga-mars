@@ -192,9 +192,9 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
     public function testNothingIsRaisedWhenTheStartingPlayerLeftBefore(): void {
         $this->start();
         $this->respond(self::FIRST, "pass");
-        $this->leave(self::FIRST);
+        $this->quit(self::FIRST);
         $this->respond(self::SECOND, "pass");
-        $this->driver->skipPlayersWhoLeft();
+        $this->runZombies();
 
         $this->assertNothingIsRaised();
     }
@@ -206,10 +206,9 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
             $this->respond($color, "confnocards");
         }
         $this->respond(self::FIRST, "pass");
-        $this->leave(self::FIRST);
+        $this->quit(self::FIRST);
         $this->respond(self::SECOND, "pass");
-        $this->leave(self::THIRD);
-        $this->driver->skipPlayersWhoLeft();
+        $this->quit(self::THIRD);
 
         $this->assertNothingIsRaised();
     }
@@ -217,8 +216,7 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
     public function testNothingIsRaisedWhenThePlayerLeavesDuringTheChoice(): void {
         $this->start();
         $this->passAll();
-        $this->leave(self::FIRST);
-        $this->driver->skipPlayersWhoLeft();
+        $this->quit(self::FIRST);
 
         $this->assertNothingIsRaised();
     }
@@ -274,12 +272,6 @@ final class Campaign_WorldGovernmentTest extends AbstractCampaignTestCase {
 
     private function confirmTurn(): void {
         $this->respond(self::FIRST, "confturn");
-    }
-
-    private function leave(string $color): void {
-        $state = $this->driver->saveState();
-        $state["players"][$this->getPlayerId($color)]["player_zombie"] = 1;
-        $this->driver->loadState($state);
     }
 
     private function countHand(): int {

@@ -3,12 +3,11 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { loadPage, root } = require("./page");
+const { loadPage, readPage, root } = require("./page");
 const { buildInspection } = require("./inspect");
 
 const dir = path.resolve(process.argv[2] ?? path.join(root, "staging"));
-const readJson = (name) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"));
-const page = loadPage(readJson("gamedatas"), readJson("notifications"));
+const page = loadPage(readPage(dir), JSON.parse(fs.readFileSync(path.join(dir, "notifications.json"), "utf8")));
 const { dom, document, errors, tooltips, unfaked } = page;
 
 const styles = ["tests/Harness/common.css", "terraformingmars.css"].map((file) => fs.readFileSync(path.join(root, file), "utf8"));

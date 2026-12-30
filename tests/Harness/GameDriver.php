@@ -2,232 +2,486 @@
 
 declare(strict_types=1);
 
-/** Plays the part of BGA: runs states from states.inc.php, player actions, and collects what the client gets. */
+use Bga\GameFramework\GameResult\GameResult;
+use Bga\GameFramework\States\GameState;
+use Bga\GameFramework\StateType;
+use Bga\GameFramework\Table;
+
+/**
+ * Generic harness driver for BGA games.
+ * Handles scenario execution, state persistence, endpoint dispatch, and notifications.
+ *
+ * The game instance must provide:
+ *   getGameName(): string — namespace name (e.g. "Euro")
+ *   saveDbState(): array — serialize all custom DB tables
+ *   loadDbState(array $db): void — restore custom DB tables
+ *   getAllDatas(): array — game data for client
+ */
 class GameDriver {
-    private const MAX_STATE_HOPS = 100;
+    public Table&HarnessGameInterface $game;
+    protected string $stagingDir;
+    public array $states;
+    private int $verbose = 1;
 
-    private bool $isMultiplayerEntered = false;
-    private array $savepoint = [];
-    /** Notifications of failed actions, by index */
-    private array $unsent = [];
-
-    function __construct(public GameWrapper $game) {
+    public function __construct(Table&HarnessGameInterface $game, string $stagingDir, int $currentPlayerId = 10) {
+        $this->game = $game;
+        $this->stagingDir = $stagingDir;
+        $this->game->_setCurrentPlayerId($currentPlayerId);
+        $this->game->gamestate->changeActivePlayer($currentPlayerId);
+        $this->states = $this->buildStateNameMap();
     }
 
-    function start(int $playersNumber = 2, array $options = [], int $seed = 1): void {
-        $this->game->setupGame($playersNumber, $options, $seed);
-        $this->isMultiplayerEntered = false;
-        $this->enterStates();
-        $this->savepoint = $this->saveState();
+    /** @return array<int, GameState> map of state id => state instance */
+    public function buildStateNameMap(): array {
+        $map = [];
+        foreach ($this->game->gamestate->states as $id => $definition) {
+            $map[$id] = new LegacyState($this->game, $id, $definition);
+        }
+        return $map;
     }
 
-    /** A player request: checked against the state, and rolled back when it fails, as BGA does */
-    function act(int $playerId, string $action, array $args = []): void {
-        $state = $this->getPlayerState($playerId);
-        if (!in_array($action, $state["possibleactions"] ?? [])) {
-            throw new BgaSystemException("$action is not possible in {$state["name"]}");
+    // ── State persistence ────────────────────────────────────────────────────
+
+    public function loadDbFromJson(string $dbPath): void {
+        $db = self::loadJson($dbPath);
+        if ($db === null) {
+            die("db.json not found: $dbPath\n");
         }
-        if (!$this->game->gamestate->isPlayerActive($playerId)) {
-            throw new BgaUserException("Player $playerId is not active");
+        $this->debugLog("Loading $dbPath");
+        $this->game->loadDbState($db);
+        if (isset($db["gamestate"]["active_player"])) {
+            $this->game->gamestate->changeActivePlayer($db["gamestate"]["active_player"]);
         }
-        $saved = $this->saveState();
-        $barriers = $this->getBarrierCount();
-        $notifications = count($this->game->notify->_getNotifications());
-        try {
-            $this->game->_setCurrentPlayerId($playerId);
-            $this->game->clearCaches();
-            $this->game->{"action_$action"}($args);
-            $this->enterStates();
-            if ($this->getBarrierCount() > $barriers) {
-                $this->savepoint = $this->saveState();
-            }
-        } catch (Throwable $e) {
-            $this->restore($saved);
-            array_splice($this->game->barriers, $barriers);
-            $this->unsent += array_slice($this->game->notify->_getNotifications(), $notifications, null, true);
-            throw $e;
+        if (isset($db["gamestate"]["state_id"])) {
+            $this->game->gamestate->jumpToState($db["gamestate"]["state_id"]);
+        }
+        if (isset($db["players"])) {
+            $this->game->_setPlayerBasicInfo(array_column($db["players"], null, "player_id"));
         }
     }
 
-    function resolve(int $playerId, int $operationId, array $args = []): void {
-        $this->act($playerId, "resolve", ["ops" => [["op" => $operationId] + $args]]);
-    }
-
-    /** Offers an operation to this player, whatever the game was waiting for */
-    function startOperation(int $playerId, string $type): void {
-        $this->game->_setCurrentPlayerId($playerId);
-        $this->game->debug_op($type);
-        $this->enterStates();
-    }
-
-    /** BGA calls zombieTurn for the awaited players who left */
-    function skipPlayersWhoLeft(): void {
-        for ($turn = 0; $turn < self::MAX_STATE_HOPS; $turn++) {
-            $playerIds = array_filter($this->getAwaitedPlayerIds(), $this->game->isZombiePlayer(...));
-            if (!$playerIds) {
-                return;
-            }
-            $this->game->zombieTurn($this->getMainState(reset($playerIds)), reset($playerIds));
-            $this->enterStates();
-        }
-        throw new BgaSystemException("The game does not go on without the players who left");
-    }
-
-    /** Back to the last action that cannot be undone, stands in for the undo of the game which needs SQL */
-    function undo(): void {
-        $this->restore($this->savepoint);
-    }
-
-    function getBarrierCount(): int {
-        return count($this->game->barriers);
-    }
-
-    /** Runs every state that does not wait for a player */
-    private function enterStates(): void {
-        for ($hop = 0; $hop < self::MAX_STATE_HOPS; $hop++) {
-            $id = $this->game->gamestate->getCurrentMainStateId();
-            $state = $this->game->gamestate->states[$id];
-            $isMultiplayer = $state["type"] == "multipleactiveplayer";
-            if (!$isMultiplayer) {
-                $this->isMultiplayerEntered = false;
-            }
-            if ($state["type"] != "game" && (!$isMultiplayer || $this->isMultiplayerEntered)) {
-                return;
-            }
-            $this->isMultiplayerEntered = $isMultiplayer;
-            if ($state["updateGameProgression"] ?? false) {
-                $this->game->getGameProgression();
-            }
-            $this->game->{$state["action"]}();
-        }
-        throw new BgaSystemException("No player state after " . self::MAX_STATE_HOPS . " states");
-    }
-
-    function isOver(): bool {
-        return $this->game->gamestate->getCurrentMainStateId() == STATE_END_GAME;
-    }
-
-    /** @return int[] players the game waits for */
-    function getAwaitedPlayerIds(): array {
-        return $this->isOver() ? [] : array_map("intval", $this->game->gamestate->getActivePlayerList());
-    }
-
-    /** Operations on top of the stack of this player, by id */
-    function getOperations(int $playerId): array {
-        return $this->getOperationArgs($playerId)["operations"] ?? [];
-    }
-
-    /** What the client shows: only the first operation when they are ordered */
-    function getOfferedOperations(int $playerId): array {
-        $args = $this->getOperationArgs($playerId);
-        $operations = $args["operations"] ?? [];
-        return ($args["op"] ?? "") == "," ? array_slice($operations, 0, 1, true) : $operations;
-    }
-
-    private function getOperationArgs(int $playerId): array {
-        $args = $this->getPlayerState($playerId)["args"];
-        return $args["_private"] ?? $args["player_operations"][$playerId] ?? [];
-    }
-
-    /** The state this player acts in: a private one during multiplayer states */
-    function getPlayerState(int $playerId): array {
-        $state = $this->getMainState($playerId);
-        return $state["private_state"] ?? $state;
-    }
-
-    /** Same shape as gamedatas.gamestate on BGA */
-    function getMainState(int $playerId): array {
-        $gamestate = $this->game->gamestate;
-        $id = $gamestate->getCurrentMainStateId();
-        $state = $this->describeState($id, $playerId);
-        $state["active_player"] = (string) $gamestate->getActivePlayerId();
-        if ($state["type"] == "multipleactiveplayer") {
-            $state["multiactive"] = $gamestate->getActivePlayerList();
-            $private = $gamestate->isPlayerActive($playerId) ? $gamestate->getPrivateState($playerId) : null;
-            if ($private) {
-                $state["private_state"] = $this->describeState($private["id"], $playerId);
-            }
-        }
-        return $state;
-    }
-
-    private function describeState(int $id, int $playerId): array {
-        $state = ["id" => $id] + $this->game->gamestate->states[$id];
-        $method = $id == STATE_END_GAME ? null : $state["args"] ?? null;
-        $state["args"] = [];
-        if ($method) {
-            $state["args"] = $state["type"] == "private" ? $this->game->$method($playerId) : $this->game->$method();
-        }
-        if (isset($state["args"]["_private"])) {
-            $state["args"]["_private"] = $state["args"]["_private"][$playerId] ?? [];
-        }
-        return $state;
-    }
-
-    /** What the client gets on page load */
-    function getGamedatas(int $playerId): array {
-        $this->game->_setCurrentPlayerId($playerId);
-        $this->game->clearCaches();
-        $result = $this->game->getAllDatasForTest();
-        $players = $this->game->loadPlayersBasicInfos();
-        foreach ($players as $id => $player) {
-            foreach (["color", "name", "avatar", "zombie", "eliminated"] as $field) {
-                $result["players"][$id][$field] = $player["player_$field"];
-            }
-            $result["players"][$id]["id"] = (string) $id;
-            $result["players"][$id]["no"] = $player["player_no"];
-            $result["players"][$id]["score"] = (string) $this->game->dbGetScore($id);
-        }
-        $ids = array_keys($players);
-        $position = (int) array_search($playerId, $ids);
-        $result["playerorder"] = array_merge(array_slice($ids, $position), array_slice($ids, 0, $position));
-        $result["gamestate"] = $this->getMainState($playerId);
-        $result["notifications"] = ["move_nbr" => 1, "last_packet_id" => 1];
-        return $result;
-    }
-
-    /** Notifications this player gets */
-    function getNotifications(int $playerId): array {
-        $sent = array_diff_key($this->game->notify->_getNotifications(), $this->unsent);
-        return array_values(array_filter($sent, fn($notif) => ($notif["player_id"] ?? $playerId) == $playerId));
-    }
-
-    /** Errors the game caught and only logged */
-    function getErrors(): array {
-        return $this->game->_errors;
-    }
-
-    function saveState(): array {
-        $gamestate = $this->game->gamestate;
-        $playerIds = array_keys($this->game->loadPlayersBasicInfos());
-        return $this->game->saveState() + [
+    public function saveDbToJson(): void {
+        $finalDb = $this->game->saveDbState() + [
             "gamestate" => [
-                "id" => $gamestate->getCurrentMainStateId(),
-                "active" => (int) $gamestate->getActivePlayerId(),
-                "multiactive" => array_values(array_filter($playerIds, fn($id) => $gamestate->isPlayerActive($id))),
-                "private" => array_filter(array_map(fn($id) => $gamestate->getPrivateState($id)["id"] ?? null, array_combine($playerIds, $playerIds))),
-                "entered" => $this->isMultiplayerEntered,
+                "state_id" => $this->game->gamestate->getCurrentMainStateId(),
+                "active_player" => (int) $this->game->getActivePlayerId()
             ],
+            "players" => array_values($this->game->loadPlayersBasicInfos())
+        ];
+        self::saveJson("$this->stagingDir/db.json", $finalDb);
+    }
+
+    public function saveGamedatas(): void {
+        $gamedatas = $this->game_getAllDatas();
+        self::saveJson("$this->stagingDir/gamedatas.json", $gamedatas);
+        $this->debugLog("Wrote staging/gamedatas.json");
+    }
+
+    /**
+     * The state THIS player's client is really in. During simultaneous play (MultiPlayerMaster) the
+     * main state is shared but each player sits in their own private state, which is where their
+     * args and their actions belong.
+     */
+    public function getCurrentStateIdFor(int $playerId): int {
+        return $this->game->getPrivateStateId($playerId) ?: $this->game->gamestate->getCurrentMainStateId();
+    }
+
+    public function getGameState(int $stateId) {
+        $activePlayer = (int) $this->game->getActivePlayerId();
+
+        // The BGA framework owns the terminal state and it has no class in States/; a finished game just
+        // sits there, so report it rather than looking for a class that cannot exist.
+        if ($stateId === STATE_END_GAME) {
+            return ["id" => $stateId, "name" => "gameEnd", "active_player" => $activePlayer, "args" => []];
+        }
+
+        /** @var GameState */
+        $stateInst = $this->states[$stateId] ?? null;
+        if (!$stateInst) {
+            throw new \RuntimeException("State not found: $stateId");
+        }
+        $stateName = $stateInst->name;
+
+        $stateArgs = $this->runStateClass_getArgs($stateId, (int) $this->game->getCurrentPlayerId());
+
+        return [
+            "id" => $stateId,
+            "name" => $stateName,
+            "active_player" => $activePlayer,
+            "args" => $stateArgs
         ];
     }
 
-    function loadState(array $state): void {
-        $this->restore($state);
-        $this->savepoint = $state;
+    public function privateFilter(array &$state, int $currentPlayerId, bool $merge = false) {
+        $private = $state["args"]["_private"] ?? null;
+        if ($private === null) {
+            return;
+        }
+        $forPlayer =
+            $private[$currentPlayerId] ?? ($this->game->gamestate->isPlayerActive($currentPlayerId) ? $private["active"] ?? null : null);
+        unset($state["args"]["_private"]);
+
+        if ($forPlayer !== null) {
+            if ($merge) {
+                $state["args"] = array_merge($state["args"], $forPlayer);
+            } else {
+                $state["args"]["_private"] = $forPlayer;
+            }
+        }
+    }
+    public function game_getAllDatas() {
+        /** @var int */
+        $currentPlayerId = (int) $this->game->getCurrentPlayerId();
+        $result = [];
+        $stateId = $this->getCurrentStateIdFor($currentPlayerId);
+        $state = $this->getGameState($stateId);
+        $this->privateFilter($state, $currentPlayerId);
+        $result["gamestate"] = $state;
+        $result["gamestate"]["updateGameProgression"] = $stateId === 99 ? 100 : round((float) $this->game->getGameProgression());
+
+        // Players info, aliases
+        $players = $this->game->loadPlayersBasicInfos();
+        foreach ($players as $player_id => $player) {
+            foreach (["color", "name", "avatar", "zombie", "eliminated"] as $field) {
+                $result["players"][$player_id][$field] = $player["player_$field"];
+            }
+            $result["players"][$player_id]["beginner"] = $player["player_beginner"] !== null;
+        }
+
+        // Player ordering
+        $player_ids = array_keys($players);
+        $pos = array_search($currentPlayerId, $player_ids);
+        $result["playerorder"] =
+            $pos !== false ? array_merge(array_slice($player_ids, $pos), array_slice($player_ids, 0, $pos)) : $player_ids;
+
+        // assume this is blackbox, we don't know what game did the data
+        $result += $this->game->getAllDatas();
+        return $result;
     }
 
-    private function restore(array $state): void {
-        $this->game->loadState($state);
-        $gamestate = $this->game->gamestate;
-        $saved = $state["gamestate"];
-        $gamestate->changeActivePlayer($saved["active"]);
-        $gamestate->jumpToState($saved["id"]);
-        foreach (array_keys($state["players"]) as $id) {
-            isset($saved["private"][$id]) ? $gamestate->setPrivateState($id, $saved["private"][$id]) : $gamestate->unsetPrivateState($id);
+    public function saveNotifications(): void {
+        self::saveJson("$this->stagingDir/notifications.json", $this->game->notify->_getNotifications());
+        $this->debugLog("Wrote staging/notifications.json (" . count($this->game->notify->_getNotifications()) . " notifications)");
+    }
+
+    // ── Dispatch ─────────────────────────────────────────────────────────────
+
+    public function dispatchEndpoint(string $endpoint, array $data): void {
+        $states = $this->states;
+        if (str_starts_with($endpoint, "action_")) {
+            $stateId = $this->getCurrentStateIdFor((int) $this->game->getCurrentPlayerId());
+            $stateInst = $states[$stateId];
+            $ref = new ReflectionMethod($stateInst, $endpoint);
+            $state = $ref->invokeArgs($stateInst, self::matchArgs($ref, $data));
+            // A private state returns null while the other players are still answering: the shared
+            // main state does not move until everyone is done.
+            if ($state !== null) {
+                $this->game->gamestate->jumpToState($this->getStateId($state));
+            }
+        } elseif (str_starts_with($endpoint, "debug_")) {
+            if (!method_exists($this->game, $endpoint)) {
+                die("Unknown debug endpoint: $endpoint\n");
+            }
+            $ref = new ReflectionMethod($this->game, $endpoint);
+            $ref->invokeArgs($this->game, self::matchArgs($ref, $data));
+        } else {
+            die("Unknown endpoint: $endpoint\n");
         }
-        if ($saved["multiactive"] && $gamestate->isMultiactiveState()) {
-            $gamestate->setPlayersMultiactive($saved["multiactive"], "next", true);
+    }
+
+    /** Max chained state entries per dispatch (GameDispatchForced -> GameDispatch -> ... ). */
+    private const MAX_STATE_HOPS = 20;
+
+    /** A state that runs itself on entry: chain into it. One that waits for a player ends the dispatch. */
+    private function isAutomaticState(int $stateId): bool {
+        $type = ($this->states[$stateId] ?? null)?->type;
+        return $type === StateType::GAME || $type === StateType::MULTIPLE_ACTIVE_PLAYER;
+    }
+
+    public function runDispatchLoop(): void {
+        $stateId = $this->game->gamestate->getCurrentMainStateId();
+        // BGA re-enters every state it is sent to, so a state whose onEnteringState returns another
+        // state chains on (GameDispatchForced -> GameDispatch -> the next player state).
+        for ($hop = 0; $hop < self::MAX_STATE_HOPS; $hop++) {
+            $nextState = $this->runStateClass_onEnteringState($stateId, (int) $this->game->getCurrentPlayerId());
+            if (!$nextState) {
+                break; // state did not change
+            }
+            $nextState = $this->getStateId($nextState);
+            $this->game->gamestate->jumpToState($nextState);
+            if ($nextState === $stateId || !$this->isAutomaticState($nextState)) {
+                $stateId = $nextState;
+                break;
+            }
+            $stateId = $nextState;
         }
-        $this->isMultiplayerEntered = $saved["entered"];
+
+        // BGA flushes the pending undo savepoint at the end of every request but the one that creates the table
+        // (AbstractGame::startGame); without this the harness would never write one, and undo could not be
+        // exercised at all.
+        $this->game->doUndoSavePoint();
+        $this->debugLog("  → Dispatched → state:  $stateId");
+    }
+
+    public function runStateClass_getArgs(int $stateId, ?int $privateStatePlayerId = null): mixed {
+        return $this->runStateMethod($stateId, "getArgs", $privateStatePlayerId) ?? [];
+    }
+
+    public function runStateClass_onEnteringState(int $stateId, ?int $privateStatePlayerId = null): mixed {
+        return $this->runStateMethod($stateId, "onEnteringState", $privateStatePlayerId);
+    }
+
+    private function runStateMethod(int $stateId, string $methodName, ?int $privateStatePlayerId): mixed {
+        $state = $this->states[$stateId] ?? throw new \RuntimeException("State not found: $stateId");
+        $reflection = new \ReflectionClass($state);
+
+        if (!$reflection->hasMethod($methodName)) {
+            return null;
+        }
+
+        $method = $reflection->getMethod($methodName);
+        $args = $this->matchStateMethodArgs($method, $privateStatePlayerId);
+        if ($this->verbose >= 2) {
+            $stateName = $reflection->getShortName();
+            echo "Calling $stateName::$methodName\n";
+        }
+        $res = $state->$methodName(...$args);
+        if ($this->verbose >= 2) {
+            echo "Return:" . toJson($res) . "\n";
+        }
+        return $res;
+    }
+
+    private function matchStateMethodArgs(\ReflectionMethod $method, ?int $privateStatePlayerId): array {
+        $functionParameters = [];
+        foreach ($method->getParameters() as $parameter) {
+            $paramName = $parameter->getName();
+            $paramType = $parameter->getType()->getName();
+            if (in_array($paramName, ["arg", "args"]) && $paramType === "array") {
+                $functionParameters[] = [];
+            } elseif (in_array($paramName, ["playerId", "player_id", "currentPlayerId", "current_player_id"]) && $paramType === "int") {
+                $functionParameters[] = $privateStatePlayerId;
+            } elseif (in_array($paramName, ["activePlayerId", "active_player_id"]) && $paramType === "int") {
+                $functionParameters[] = (int) $this->game->getActivePlayerId();
+            } else {
+                $functionName = $method->getName();
+                $stateName = $method->getDeclaringClass()->getName();
+                die("Unknown $paramType $paramName for $stateName::$functionName\n");
+            }
+        }
+        return $functionParameters;
+    }
+
+    private static function matchArgs(ReflectionMethod $ref, array $data): array {
+        $args = [];
+        foreach ($ref->getParameters() as $param) {
+            $name = $param->getName();
+            if (array_key_exists($name, $data)) {
+                $args[] = $data[$name];
+            } elseif ($param->isDefaultValueAvailable()) {
+                $args[] = $param->getDefaultValue();
+            } else {
+                $endpoint = $ref->getName();
+                die("Missing required param '$name' for $endpoint\n");
+            }
+        }
+        return $args;
+    }
+
+    public function emitGameStateChange(): void {
+        $currentPlayerId = $this->game->_getCurrentPlayerId();
+        $stateId = $this->getCurrentStateIdFor((int) $currentPlayerId);
+        $newGamestate = $this->getGameState($stateId);
+        $this->privateFilter($newGamestate, $currentPlayerId);
+
+        $this->game->notify->all("gameStateChange", "", [
+            "id" => $newGamestate["id"] ?? 0,
+            "name" => $newGamestate["name"] ?? "",
+            "active_player" => (string) $newGamestate["active_player"],
+            "type" => "activeplayer",
+            "args" => $newGamestate["args"] ?? []
+        ]);
+    }
+
+    public function setVerbose(int $level): void {
+        $this->verbose = $level;
+    }
+
+    private function debugLog($loc) {
+        if ($this->verbose > 0) {
+            echo "$loc\n";
+        }
+    }
+
+    // ── Run ──────────────────────────────────────────────────────────────────
+
+    public function runStep(string $endpoint, array $data): void {
+        $this->dispatchEndpoint($endpoint, $data);
+        $this->runDispatchLoop();
+        $this->emitGameStateChange();
+    }
+
+    /**
+     * What BGA does when a player quits: call the zombie hook of the state THAT player sits in, with
+     * no current player set (the quit seat is not the one making the request).
+     */
+    public function runZombie(int $playerId): void {
+        $stateId = $this->getCurrentStateIdFor($playerId);
+        $state = $this->states[$stateId] ?? throw new \RuntimeException("State not found: $stateId");
+        $next = $state->zombie($playerId);
+        if ($next !== null) {
+            $this->game->gamestate->jumpToState($this->getStateId($next));
+        }
+        $this->runDispatchLoop();
+        $this->emitGameStateChange();
+    }
+
+    public function runSteps(array $steps): void {
+        $this->debugLog("Loading " . count($steps) . " steps");
+        foreach ($steps as $i => $step) {
+            $endpoint = $step["endpoint"] ?? "";
+            $this->debugLog("Step " . ($i + 1) . ": $endpoint");
+            $this->runStep($endpoint, $step);
+
+            if ($step["reload"] ?? false) {
+                $gamedatas = $this->game_getAllDatas();
+                self::saveJson("$this->stagingDir/gamedatas.json", $gamedatas);
+                $this->debugLog("  → Wrote staging/gamedatas.json (reload after step)");
+            }
+        }
+    }
+
+    public function runDebug(string $debugFunction): void {
+        $this->debugLog("Calling debug: $debugFunction");
+        $this->runStep($debugFunction, []);
+    }
+
+    // ── CLI entry point ────────────────────────────────────────────────────
+
+    /**
+     * Run the harness from CLI arguments.
+     * @param array $argv CLI arguments (from $argv global)
+     * @param string $baseDir Directory containing plays/ subdirectory (for default scenario)
+     * @param string $defaultStagingDir Default output directory
+     */
+    public static function main(Table&HarnessGameInterface $game, array $argv, string $baseDir, string $defaultStagingDir): void {
+        $debugFunction = null;
+        $scriptPath = null;
+        $dbPath = null;
+        $outputDir = null;
+
+        $args = array_slice($argv, 1);
+        for ($i = 0; $i < count($args); $i++) {
+            switch ($args[$i]) {
+                case "--debug":
+                    $debugFunction = $args[++$i] ?? null;
+                    if (!$debugFunction) {
+                        die("Usage: --debug <function_name>\n");
+                    }
+                    break;
+                case "--script":
+                case "--scenario":
+                    $scriptPath = $args[++$i] ?? null;
+                    if (!$scriptPath) {
+                        die("Usage: --script <path.json>\n");
+                    }
+                    break;
+                case "--db":
+                    $dbPath = $args[++$i] ?? null;
+                    if (!$dbPath) {
+                        die("Usage: --db <path.json>\n");
+                    }
+                    break;
+                case "--output":
+                    $outputDir = $args[++$i] ?? null;
+                    if (!$outputDir) {
+                        die("Usage: --output <dir>\n");
+                    }
+                    break;
+                default:
+                    if (!$scriptPath && !str_starts_with($args[$i], "-")) {
+                        $scriptPath = $args[$i];
+                    } else {
+                        die("Unknown option: {$args[$i]}\n");
+                    }
+            }
+        }
+
+        if (!$scriptPath && !$debugFunction) {
+            $scriptPath = "$baseDir/plays/setup.json";
+        }
+
+        $stagingDir = $outputDir ?? $defaultStagingDir;
+        $currentPlayerId = 10;
+        $steps = [];
+
+        if ($scriptPath) {
+            $script = self::loadJson($scriptPath);
+            if ($script === null) {
+                die("Script not found: $scriptPath\n");
+            }
+            echo "Loading script: $scriptPath\n";
+            $currentPlayerId = (int) ($script["current_player_id"] ?? 10);
+            $steps = $script["steps"] ?? [];
+        }
+
+        $driver = new static($game, $stagingDir, $currentPlayerId);
+
+        if ($dbPath) {
+            $driver->loadDbFromJson($dbPath);
+        }
+
+        $driver->runSteps($steps);
+
+        if ($debugFunction) {
+            $driver->runDebug($debugFunction);
+        }
+
+        $driver->saveGamedatas();
+        $driver->saveNotifications();
+        $driver->saveDbToJson();
+        // the renderer needs the seat the scenario ended as, a step can change it
+        self::saveJson("$stagingDir/harness.json", [
+            "current_player_id" => (int) $game->getCurrentPlayerId(),
+            "prefs" => $script["prefs"] ?? []
+        ]);
+
+        echo "Done.\n";
+    }
+
+    // ── Static helpers ───────────────────────────────────────────────────────
+
+    public static function loadJson(string $path): mixed {
+        if (!file_exists($path)) {
+            return null;
+        }
+        $data = json_decode(file_get_contents($path), true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            die("JSON parse error in $path: " . json_last_error_msg() . "\n");
+        }
+        return $data;
+    }
+
+    public static function saveJson(string $path, mixed $data): void {
+        $dir = dirname($path);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0777, true);
+        }
+        file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    }
+
+    public function getStateId(mixed $targetClass): int {
+        if ($targetClass instanceof GameState) {
+            return $targetClass->id;
+        } elseif ($targetClass instanceof GameResult) {
+            // A scored game result (e.g. a solo win/loss) ends the game rather than naming a state.
+            return STATE_END_GAME;
+        } elseif (is_numeric($targetClass)) {
+            return (int) $targetClass;
+        } else {
+            $ref = new ReflectionClass($targetClass);
+            $inst = $ref->newInstance($this->game);
+            return $inst->id;
+        }
     }
 }

@@ -1,1 +1,4 @@
-{ "players": 2, "seed": 1 }
+{
+  "current_player_id": 10,
+  "steps": [{ "endpoint": "debug_setup" }]
+}

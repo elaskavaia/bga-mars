@@ -1,13 +1,25 @@
 # Harness
 
 Plays the real game code in memory, without BGA and without a database, and renders the page with the real
-client code. Ported from `../bga-euro`, adapted to `states.inc.php` and dojo.
+client code.
+
+The PHP side is the harness of `../bga-euro`, so that fixes can be merged both ways:
+
+- `GameDriver.php`, `HarnessGameInterface.php` - Euro's files, only changed where this game needs it. Compare with
+  `diff ../bga-euro/tests/Harness/GameDriver.php tests/Harness/GameDriver.php` and keep the difference small
+- `LegacyState.php` - makes a state of `states.inc.php` look like one of Euro's state classes
+- `GameWrapper.php` - the game in memory, with the functions that `GameDriver` calls
+- `MarsDriver.php`, `RandomPlayer.php` - only here: random play, undo, and actions that are checked and rolled back
+
+The page (`page.js`, `render.js`, `inspect.js`) is our own, for dojo.
 
 ## Usage
 
 - `npm run play` - play the default scenario, then render it
-- `npm run play:only -- tests/Harness/plays/midgame.json <dir>` - play a scenario into a directory
+- `npm run play:only -- tests/Harness/plays/midgame.json --output <dir>` - play a scenario into a directory
 - `npm run play:render -- <dir>` - render what was played there
+- `npm run play:only -- <scenario> --db <dir>/db.json` - continue from a saved game. The scenario must not
+  have `debug_setup`, that starts a new one, and so does `--db` without a scenario
 - Without a directory both use `staging` at the top level (not in git, not synced)
 
 Output:
@@ -17,8 +29,9 @@ Output:
 - `inspect.html` - what the snapshot cannot show: all tooltips, and the elements with click handlers
 - `gamedatas.json` - what the client gets on page load
 - `notifications.json` - what the client got during the game
-- `start.json` - the same as `gamedatas.json` but before the first move, and how many notifications came before it
-- `state.json` - the whole game, `GameDriver::loadState` continues from it
+- `start.json` - `gamedatas` before the first move, and `notifications`, how many of them came before it
+- `db.json` - the whole game, for `--db`
+- `harness.json` - the player and the preferences to render with
 
 Both commands print errors and exit with 1 if there are any, a PHP warning stops `play:only`. It also prints soft
 blocks and the moves that were offered but the server refused, those do not change the exit code. Set
@@ -26,26 +39,42 @@ blocks and the moves that were offered but the server refused, those do not chan
 
 ## Scenario
 
-JSON in `tests/Harness/plays`, all fields are optional:
+JSON in `tests/Harness/plays`:
 
-- `players` - number of players
-- `options` - by `$varname` from `gameoptions.json`, i.e. `{ "prelude": 1, "map": 2 }`
-- `seed` - a seed always gives the same game
-- `moves` - number of random moves to make
-- `generation` - play random moves until this generation
-- `finish` - then set the global parameters to the maximum and play to the end, see `endgame.json`. A whole random
-  game takes about 7 seconds, this takes 2
-- `resources` - then give every player this much, i.e. `{ "u": 5, "pu": 1 }`
-- `operation` - then offer this operation to the player whose turn it is, i.e. `3nu_Any/4ns_Any/7nm_Any/nop` of Sabotage
-- `seat` - id of the player to render: 10, 12, 14 and so on, the first awaited one by default
-- `prefs` - user preferences by id, i.e. `{ "100": 2 }` for the cardboard theme
+```json
+{
+  "steps": [
+    { "endpoint": "debug_setup", "players": 3, "options": { "prelude": 1, "map": 2 }, "seed": 1 },
+    { "endpoint": "debug_play", "generation": 6 },
+    { "endpoint": "debug_resources", "resources": { "u": 5, "pu": 1 } },
+    { "endpoint": "debug_op", "type": "3nu_Any/4ns_Any/7nm_Any/nop" }
+  ],
+  "prefs": { "100": 2 }
+}
+```
+
+- `current_player_id` - who does the steps: 10 (default), 12, 14 and so on. The page is for this player too, unless
+  `debug_play` or `debug_finish` changes it
+- `prefs` - user preferences by id, 100 is the theme (2 is cardboard)
+- `steps` - `endpoint` is an action of the player (`action_resolve`, `action_skip`), or any `debug_` function of the
+  game. The other fields are its parameters, for an action it is `args` as in
+  `{ "endpoint": "action_resolve", "args": { "ops": [{ "op": 12, "target": "card_main_1" }] } }`
+
+The steps that exist only in the harness:
+
+- `debug_setup` - `players`, `options` by `$varname` from `gameoptions.json`, `seed` (the same seed gives the same game)
+- `debug_play` - random moves: `moves` is how many, `generation` stops there, without both it plays to the end. `seed`
+  is for the moves. The next steps and the page are for `player_id`, or for the first player the game waits for
+- `debug_finish` - sets the global parameters to the maximum and plays to the end, see `endgame.json`. `seed` and
+  `player_id` are as in `debug_play`. A whole random game takes about 7 seconds, this takes 2
+- `debug_resources` - `resources` that every player has then
 
 ## In tests
 
 Scripted turns are in `tests/Campaign`, on top of `AbstractCampaignTestCase`. The driver itself:
 
 ```php
-$driver = new GameDriver(new GameWrapper());
+$driver = new MarsDriver(new GameWrapper(), $outputDir);
 $driver->start(2, ["colonies" => 1], $seed);
 $driver->resolve($playerId, $operationId, ["target" => $card]);
 (new RandomPlayer($driver, $seed))->play(100);
@@ -64,13 +93,14 @@ throws.
 
 ## Limits
 
-- The undo of the game does nothing, it copies tables with SQL. `GameDriver::undo` goes back to the last undo
+- The undo of the game does nothing, it copies tables with SQL. `MarsDriver::undo` goes back to the last undo
   barrier instead
 - The random player never uses custom payment, partial counts, advanced pass, "Skip All", or zombie turns, and
   always buys up to 4 cards at setup
 - Arguments are not checked for allowed characters as in `terraformingmars.action.php`
 - `bga_rand` always returns the minimum, so the random map is always the first one
-- A game continued from `state.json` shuffles differently than the original, the random state is not saved
+- The undo point is not in `db.json`, undo in a continued game goes back to what was loaded
+- A game continued from `db.json` shuffles differently than the original, the random state is not saved
 - The tie-break score is not kept
 - Moving a token that does not exist creates it, on the server nothing happens
 - In the snapshot notifications only fill the game log. Tests replay them, but without animations

@@ -19,7 +19,7 @@ class RandomPlayer {
     /** Dead ends that undo got out of, by the barrier count they happened at */
     public array $softBlocks = [];
 
-    function __construct(private GameDriver $driver, int $seed = 1) {
+    function __construct(private MarsDriver $driver, int $seed = 1) {
         $this->random = new Randomizer(new Mt19937($seed));
     }
 

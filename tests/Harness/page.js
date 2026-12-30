@@ -16,6 +16,13 @@ function withValues(file, values = {}) {
   return definitions;
 }
 
+/** What play.php wrote to this directory, as loadPage takes it. Name is gamedatas or start */
+function readPage(dir, name = "gamedatas") {
+  const readJson = (file) => JSON.parse(fs.readFileSync(path.join(dir, `${file}.json`), "utf8"));
+  const { current_player_id: player_id, prefs } = readJson("harness");
+  return { player_id, prefs, ...(name == "start" ? readJson(name) : { gamedatas: readJson(name) }) };
+}
+
 function fillTemplate(gamedatas, playerId) {
   const fill = (text, values) => text.replace(/\{([A-Z_]+)\}/g, (_match, key) => values[key] ?? "");
   const boards = gamedatas.playerorder.map((id) => gamedatas.players[id]);
@@ -373,4 +380,4 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
   return { dom, document, game, errors, tooltips, clickHandlers, replay, unfaked: [...unfaked] };
 }
 
-module.exports = { loadPage, root };
+module.exports = { loadPage, readPage, root };
