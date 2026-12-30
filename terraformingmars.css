@@ -12403,6 +12403,9 @@ html[lang=ar].mcompact #ebd-body.mobile_portrait .award_label {
 .venus_main .card_effect .card_icono {
   height: fit-content;
 }
+.venus_main .card_effect .card_icono:has(.venus_target) {
+  margin-right: calc(var(--card-width) * 0.03);
+}
 .venus_main .card_effect:has(.production_line + .production_line) {
   align-content: flex-start;
   padding: 0 2%;

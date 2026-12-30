@@ -351,6 +351,11 @@ $panel-height: 952;
       height: fit-content;
     }
 
+    // the tag sticks out
+    .card_icono:has(.venus_target) {
+      margin-right: calc(var(--card-width) * 0.03);
+    }
+
     // two lines of production leave less room for the text
     &:has(.production_line + .production_line) {
       align-content: flex-start;

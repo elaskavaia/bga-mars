@@ -39,6 +39,9 @@ class VenusExpansion {
       renders.parses[`venus_${resource}`] = { classes: `token_img tracker_res${resource} venus_target`, norepeat: true };
     }
 
+    renders.parses.oresVenus = { classes: "token_img tracker_q venus_target", norepeat: true };
+    renders.parses.nm_AnyVenus = { classes: "token_img tracker_m venus_target", negative: true, content: "1", redborder: "resource" };
+
     // a rule with a counter loses all after it
     renders.customcard_rules_230 = () =>
       this.getProductionHtml(this.getItemHtml("npe", 2, "-"), this.getItemHtml("pm", 1, "+") + this.getPerHtml("tagVenus", "tagEarth")) +
@@ -49,6 +52,10 @@ class VenusExpansion {
       this.getGainsHtml(`${this.getItemHtml("draw")}&nbsp;${_("OR")}&nbsp;3&nbsp;${this.getItemHtml("tagVenus")}:&nbsp;${this.getItemHtml("draw", 3)}`);
     renders.customcard_rules_236 = () =>
       this.getProductionHtml(this.getItemHtml("pm") + this.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
+    renders.customcard_rules_247 = () =>
+      this.getGainsHtml(
+        `${this.getItemHtml("draw", 1, "-")}&nbsp;&nbsp;${this.getItemHtml("draw", 3, "+")}&nbsp;&nbsp;${this.getItemHtml("draw_Any", 1, "+")}*`
+      );
     renders.customcard_rules_249 = () => this.getGainsHtml(this.getItemHtml("ores_Floater", 1, "-"));
     renders.customcard_rules_250 = () =>
       this.getGainsHtml(this.getItemHtml("venus_scale")) + this.getProductionHtml(this.getItemHtml("pm") + this.getPerHtml("tagVenus"));

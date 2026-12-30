@@ -7954,6 +7954,8 @@ var VenusExpansion = /** @class */ (function () {
             var resource = _d[_i];
             renders.parses["venus_".concat(resource)] = { classes: "token_img tracker_res".concat(resource, " venus_target"), norepeat: true };
         }
+        renders.parses.oresVenus = { classes: "token_img tracker_q venus_target", norepeat: true };
+        renders.parses.nm_AnyVenus = { classes: "token_img tracker_m venus_target", negative: true, content: "1", redborder: "resource" };
         // a rule with a counter loses all after it
         renders.customcard_rules_230 = function () {
             return _this.getProductionHtml(_this.getItemHtml("npe", 2, "-"), _this.getItemHtml("pm", 1, "+") + _this.getPerHtml("tagVenus", "tagEarth")) +
@@ -7967,6 +7969,9 @@ var VenusExpansion = /** @class */ (function () {
         };
         renders.customcard_rules_236 = function () {
             return _this.getProductionHtml(_this.getItemHtml("pm") + _this.getPerHtml("tagEarth")) + CustomRenders.parseExprToHtml(["city(reserved)"]);
+        };
+        renders.customcard_rules_247 = function () {
+            return _this.getGainsHtml("".concat(_this.getItemHtml("draw", 1, "-"), "&nbsp;&nbsp;").concat(_this.getItemHtml("draw", 3, "+"), "&nbsp;&nbsp;").concat(_this.getItemHtml("draw_Any", 1, "+"), "*"));
         };
         renders.customcard_rules_249 = function () { return _this.getGainsHtml(_this.getItemHtml("ores_Floater", 1, "-")); };
         renders.customcard_rules_250 = function () {

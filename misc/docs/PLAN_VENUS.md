@@ -31,6 +31,9 @@ Status: active on branch `venus` since 2026-12-29. The cards will need placehold
   - [x] 4 city areas outside of Mars, the cards that use them come later
   - [x] Asteroid resource, its icon is a drawn stand-in until there is art
 - [ ] New operations: 4 projects, 2 corporations
+  - [x] Sponsored Academies: `drawOpp`
+  - [x] Corroder Suits, Maxwell Base: `oresVenus`
+  - [x] Comet for Venus: `nm_AnyVenus`
 - [ ] Shared code changes: 6 projects, 3 corporations
 - [ ] Client
   - [x] Standard projects panel from the printed card, with rows for a colony and Buffer Gas

@@ -5091,7 +5091,7 @@ $this->token_types = [
 ],
     /* --- gen php end colo_material --- */
     /* --- gen php begin venus_material --- */
-// #Venus Next expansion. All of it has deck=Venus: games without Venus drop it, see PGameXBody::adjustedMaterial
+// #Venus Next expansion. All of it but the operations has deck=Venus: games without Venus drop it, see PGameXBody::adjustedMaterial
 // #terraforming parameter
  'tracker_v' => [  //
   'deck' => 'Venus',
@@ -5104,19 +5104,32 @@ $this->token_types = [
 ],
 // #operation
  'op_v' => [  //
-  'deck' => 'Venus',
   'type' => 'v',
   'num' => 'v',
   'name' => clienttranslate('Increase Venus Scale'),
 ],
  'op_gov' => [  //
-  'deck' => 'Venus',
   'type' => 'gov',
   'num' => 'gov',
   'name' => clienttranslate('World Government Terraforming'),
 ],
+ 'op_drawOpp' => [  //
+  'type' => 'drawOpp',
+  'num' => 'drawOpp',
+  'name' => clienttranslate('Every opponent draws a card'),
+],
+ 'op_oresVenus' => [  //
+  'type' => 'oresVenus',
+  'num' => 'oresVenus',
+  'name' => clienttranslate('Add resource to any card with a Venus tag'),
+],
+ 'op_nm_AnyVenus' => [  //
+  'type' => 'nm_AnyVenus',
+  'ack' => 1,
+  'num' => 'nm_AnyVenus',
+  'name' => clienttranslate('Remove M€ (Any Player with a Venus tag)'),
+],
  'op_solar' => [  //
-  'deck' => 'Venus',
   'type' => 'solar',
   'num' => 'solar',
   'name' => clienttranslate('Solar Phase'),
@@ -5316,6 +5329,36 @@ $this->token_types = [
   'tags' => 'Space Jovian',
   'vp' => 1,
   'text' => clienttranslate('Requires 3 science tags. Either raise the temperature 2 steps, or raise Venus 2 steps. Add 2 floaters to ANY card.'),
+],
+ 'card_main_218' => [  //
+  'deck' => 'Venus',
+  'type' => 'card main venus_main eVenus',
+  'create' => 'single',
+  'location' => 'deck_main',
+  'count' => 1,
+  'num' => 218,
+  'name' => clienttranslate('Comet for Venus'),
+  't' => 3,
+  'r' => 'v,4nm_AnyVenus',
+  'cost' => 11,
+  'tags' => 'Event Space',
+  'vp' => 0,
+  'text' => clienttranslate('Raise Venus 1 step. Remove up to 4 M€ from any player WITH A VENUS TAG IN PLAY.'),
+],
+ 'card_main_219' => [  //
+  'deck' => 'Venus',
+  'type' => 'card main venus_main eVenus',
+  'create' => 'single',
+  'location' => 'deck_main',
+  'count' => 1,
+  'num' => 219,
+  'name' => clienttranslate('Corroder Suits'),
+  't' => 1,
+  'r' => '2pm,oresVenus',
+  'cost' => 8,
+  'tags' => 'Venus',
+  'vp' => 0,
+  'text' => clienttranslate('Increase your M€ production 2 steps. Add 1 resource to ANY VENUS CARD.'),
 ],
  'card_main_220' => [  //
   'deck' => 'Venus',
@@ -5575,6 +5618,24 @@ $this->token_types = [
   'vp' => 2,
   'text' => clienttranslate('Increase your M€ production 1 step for each Earth tag you have, including this. Place a city tile ON THE RESERVED AREA.'),
 ],
+ 'card_main_238' => [  //
+  'deck' => 'Venus',
+  'type' => 'card main venus_main eVenus',
+  'create' => 'single',
+  'location' => 'deck_main',
+  'count' => 1,
+  'num' => 238,
+  'name' => clienttranslate('Maxwell Base'),
+  't' => 2,
+  'r' => "npe,city('Maxwell Base')",
+  'a' => 'oresVenus',
+  'cost' => 18,
+  'pre' => 'v>=12',
+  'tags' => 'City Venus',
+  'vp' => 3,
+  'text' => clienttranslate('Requires Venus 12%. Decrease your energy production 1 step. Place a city tile ON THE RESERVED AREA.'),
+  'text_action' => clienttranslate('Add 1 resource to ANOTHER VENUS CARD.'),
+],
  'card_main_240' => [  //
   'deck' => 'Venus',
   'type' => 'card main venus_main eVenus',
@@ -5639,6 +5700,21 @@ $this->token_types = [
   'tags' => 'Event Space',
   'vp' => 0,
   'text' => clienttranslate('Venus must be 10% or lower. Raise Venus 2 steps.'),
+],
+ 'card_main_247' => [  //
+  'deck' => 'Venus',
+  'type' => 'card main venus_main eVenus',
+  'create' => 'single',
+  'location' => 'deck_main',
+  'count' => 1,
+  'num' => 247,
+  'name' => clienttranslate('Sponsored Academies'),
+  't' => 1,
+  'r' => 'discard,3draw,drawOpp',
+  'cost' => 9,
+  'tags' => 'Science Earth',
+  'vp' => 1,
+  'text' => clienttranslate('Discard 1 card from hand and THEN draw 3 cards. All OPPONENTS draw 1 card.'),
 ],
  'card_main_248' => [  //
   'deck' => 'Venus',

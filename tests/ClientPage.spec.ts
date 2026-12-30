@@ -32,7 +32,7 @@ describe("Client page", function () {
       play("base", { players: 2, options: { prelude: 1 }, generation: 8, seed: 15 }),
       play("colonies", { players: 3, options: { prelude: 1, colonies: 1 }, generation: 5, seed: 5, prefs: CARDBOARD_THEME }),
       play("venus", { players: 2, options: { venus: 1, colonies: 1 }, generation: 4, seed: 6 }),
-      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 8, seed: 9 }),
+      play("venusTurn", { players: 2, options: { venus: 1, colonies: 1 }, moves: 8, seed: 3 }),
       play("solo", { players: 1 })
     ]);
     for (const result of results) if (result.status == "rejected") throw result.reason;
@@ -234,8 +234,12 @@ describe("Client page", function () {
     });
 
     it("explains on the colonies tile too why a colony cannot be built", () => {
-      const { tooltips } = loadPage(games.venusTurn("gamedatas"));
-      expect(tooltips.card_stanproj_8).to.contain("Insufficient Funds", "it can be paid in this game, it needs another seed");
+      const server = games.venusTurn("gamedatas");
+      const { operations } = server.gamedatas.gamestate.args._private;
+      const projects: any = Object.values<any>(operations).find(({ type }) => type == "stan");
+      Object.assign(projects.args.info.card_stanproj_8, { q: 1, c: 1 }); // MA_ERR_COST
+      const { tooltips } = loadPage(server);
+      expect(tooltips.card_stanproj_8).to.contain("Insufficient Funds");
       expect(tooltips.colo_fleet_project).to.equal(tooltips.card_stanproj_8);
     });
 

@@ -1,5 +1,5 @@
 num|name|t|r|a|e|cost|pre|tags|vp|deck|text|text_action|text_effect|text_vp|php
-#Venus Next expansion. All of it has deck=Venus: games without Venus drop it, see PGameXBody::adjustedMaterial
+#Venus Next expansion. All of it but the operations has deck=Venus: games without Venus drop it, see PGameXBody::adjustedMaterial
 #set deck=Venus
 
 #terraforming parameter
@@ -10,13 +10,20 @@ num|name|t|r|a|e|cost|pre|tags|vp|deck|text|text_action|text_effect|text_vp|php
 v|Venus||||||||||||||'max'=>30
 
 #operation
+#set deck=
 #set id=op_{num}
 #set type={num}
 #set create=
 #set location=
 v|Increase Venus Scale
 gov|World Government Terraforming
+drawOpp|Every opponent draws a card
+oresVenus|Add resource to any card with a Venus tag
+#set ack=1
+nm_AnyVenus|Remove M€ (Any Player with a Venus tag)
+#set ack=
 solar|Solar Phase
+#set deck=Venus
 
 #resource, both names are only for messages
 #set id={num}
@@ -94,6 +101,8 @@ tagVenus|Count of Venus tags
 215|Air-Scrapping Expedition|3|v,3ores(Floater,Venus)|||13||Event Venus|0||Raise Venus 1 step. Add 3 floaters to ANY VENUS CARD.
 216|Atalanta Planitia Lab|1|2draw|||10|tagScience>=3|Science Venus|2||Requires 3 science tags. Draw 2 cards.
 217|Atmoscoop|1|(2t/2v),2ores(Floater)|||22|tagScience>=3|Space Jovian|1||Requires 3 science tags. Either raise the temperature 2 steps, or raise Venus 2 steps. Add 2 floaters to ANY card.
+218|Comet for Venus|3|v,4nm_AnyVenus|||11||Event Space|0||Raise Venus 1 step. Remove up to 4 M€ from any player WITH A VENUS TAG IN PLAY.
+219|Corroder Suits|1|2pm,oresVenus|||8||Venus|0||Increase your M€ production 2 steps. Add 1 resource to ANY VENUS CARD.
 220|Dawn City|1|npe,pu,city('Dawn City')|||15|tagScience>=4|City Space|3||Requires 4 science tags. Decrease your energy production 1 step. Increase your titanium production 1 step. Place a city tile ON THE RESERVED AREA.
 221|Deuterium Export|2||res/(nres:pe)||11||Space Energy Venus|0|||Add 1 floater to this card, or spend 1 floater here to increase your energy production 1 step.|||'holds' => 'Floater'
 223|Extractor Balloons|2|3res|res/(2nres:v)||21||Venus|0||Add 3 floaters to this card.|Add 1 floater to this card, or remove 2 floaters here to raise Venus 1 step.|||'holds' => 'Floater'
@@ -110,10 +119,12 @@ tagVenus|Count of Venus tags
 234|Jet Stream Microscrappers|2||(nu:2res)/(2nres:v)||12||Venus|0|||Spend 1 titanium to add 2 floaters to this card, or remove 2 floaters here to raise Venus 1 step.|||'holds' => 'Floater'
 235|Local Shading|2||res/(nres:pm)||4||Venus|0|||Add 1 floater to this card, or spend 1 floater here to raise your M€ production 1 step.|||'holds' => 'Floater'
 236|Luna Metropolis|1|counter(tagEarth)pm,city('Luna Metropolis')|||21||City Earth Space|2||Increase your M€ production 1 step for each Earth tag you have, including this. Place a city tile ON THE RESERVED AREA.
+238|Maxwell Base|2|npe,city('Maxwell Base')|oresVenus||18|v>=12|City Venus|3||Requires Venus 12%. Decrease your energy production 1 step. Place a city tile ON THE RESERVED AREA.|Add 1 resource to ANOTHER VENUS CARD.
 240|Neutralizer Factory|1|v|||7|v>=10|Venus|0||Requires Venus 10%. Increase Venus 1 step.
 242|Orbital Reflectors|1|2v,2ph|||26||Space Venus|0||Raise Venus 2 steps. Increase your heat production 2 steps.
 243|Rotator Impacts|2||(6nmu:res)/(nres:v)||6|v<=14|Space|0||Venus must be 14% or lower.|Spend 6 M€ to add an asteroid resource to this card (TITANIUM MAY BE USED), or spend 1 resource from this card to increase Venus 1 step.|||'holds' => 'Asteroid'
 246|Spin-Inducing Asteroid|3|2v|||16|v<=10|Event Space|0||Venus must be 10% or lower. Raise Venus 2 steps.
+247|Sponsored Academies|1|discard,3draw,drawOpp|||9||Science Earth|1||Discard 1 card from hand and THEN draw 3 cards. All OPPONENTS draw 1 card.
 248|Stratopolis|2|2pm,city('Stratopolis')|2ores(Floater,Venus)||22|tagScience>=2|City Venus|resCard/3||Requires 2 science tags. Increase your M€ production 2 steps. Place a city tile ON THE RESERVED AREA.|Add 2 floaters to ANY VENUS CARD.||1 VP per 3 floaters on this card.|'holds' => 'Floater'
 249|Stratospheric Birds|2|nres(Floater)|res||12|v>=12|Animal Venus|resCard||Requires Venus 12% and that you spend 1 floater from any card.|Add 1 animal to this card.||1 VP for each animal on this card.|'holds' => 'Animal'
 250|Sulphur Exports|1|v,counter(tagVenus)pm|||21||Space Venus|0||Increase Venus 1 step. Increase your M€ production 1 step for each Venus tag you have, including this.
