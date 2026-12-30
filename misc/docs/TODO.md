@@ -50,6 +50,13 @@ Build passes with 21 warnings; the red-flagged one may become blocking like the 
 ## Client - Digital layout
 
 * Get assets with layout but no language and redo all cards
+  * We have them, in `~/Develop/bga/bga-assets/Mars`. They have the layout, art, icons and numbers, no title and no text
+  * Base game projects: `Original/Boardgame/Original_material/cards1.jpg`, `cards2.jpg`, `cards3.jpg` (1-80, 81-160, 161-208),
+    same grid as `img/full/cards1.jpg` etc.
+  * Base game projects and corporations in print quality, a card per page: `TMcardbaseFront_MASTER.pdf` in the same folder
+  * Colonies: `Colonies/colo_cards_main_bg.jpg`, `Colonies/colo_cards_corp_bg.jpg`, print quality in
+    `Colonies/TM_COLONIES_BGallcards.pdf`. The digital layout uses them already
+  * Prelude: found only with English text. Venus: not found, requested
 
 ## Client - Cardboard layout
 
