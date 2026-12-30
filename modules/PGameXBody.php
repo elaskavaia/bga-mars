@@ -1242,12 +1242,8 @@ abstract class PGameXBody extends PGameMachine {
             if (startsWith($x, "tag")) {
                 $wilds = array_get($options, "wilds", null);
 
-                if ($context == "card_main_135") {
-                    // advanced ecosystems
-                    // special expression one of each tag
-                    //((tagMicrobe>0) & (tagAnimal>0)) & (tagPlant>0)
-                    // do not add wilds in this case
-                    $wilds = null;
+                if ($this->isDifferentTagsRequired($context)) {
+                    $wilds = null; // the requirement adds them itself
                 }
                 if ($wilds !== null) {
                     $valueWild = $this->tokens->getTokenState("tracker_tagWild_{$owner}");
@@ -1258,6 +1254,14 @@ abstract class PGameXBody extends PGameMachine {
             $value = $this->tokens->getTokenState("tracker_{$x}");
         }
         return $value;
+    }
+
+    /**
+     * The card requires several different tags, i.e. a plant, a microbe and an animal tag.
+     * A wild tag can be only one of them, so the requirement itself adds tagWild once
+     */
+    function isDifferentTagsRequired(?string $card): bool {
+        return $card && str_contains($this->getRulesFor($card, "pre", ""), "tagWild");
     }
 
     function getOperationInstance(array $opinfo): AbsOperation {

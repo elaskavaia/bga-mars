@@ -7950,12 +7950,12 @@ var VenusExpansion = /** @class */ (function () {
     /** Parts of cards that the common code cannot draw */
     VenusExpansion.registerCardParts = function (game) {
         var _this = this;
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         var renders = CustomRenders;
         renders.parses.tagVenus = { classes: "tracker badge tracker_tagVenus" };
         renders.parses.venus_scale = { classes: "token_img venus_icon" };
-        for (var _i = 0, _d = ["Floater", "Microbe", "Animal"]; _i < _d.length; _i++) {
-            var resource = _d[_i];
+        for (var _i = 0, _e = ["Floater", "Microbe", "Animal"]; _i < _e.length; _i++) {
+            var resource = _e[_i];
             renders.parses["venus_".concat(resource)] = { classes: "token_img tracker_res".concat(resource, " venus_target"), norepeat: true };
         }
         renders.parses.oresVenus = { classes: "token_img tracker_q venus_target", norepeat: true };
@@ -7992,17 +7992,20 @@ var VenusExpansion = /** @class */ (function () {
         var _loop_7 = function (card) {
             if (card.deck != "Venus")
                 return "continue";
-            if (((_b = (_a = card.expr) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b[0]) == "/" && !renders["customcard_action_".concat(card.num)]) {
+            // one of each tag, only the server needs the expression
+            if ((_a = card.pre) === null || _a === void 0 ? void 0 : _a.includes("tagWild"))
+                card.expr.pre = [">=", card.pre.match(/tag(?!Wild)\w+/g).join(" "), 0];
+            if (((_c = (_b = card.expr) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c[0]) == "/" && !renders["customcard_action_".concat(card.num)]) {
                 renders["customcard_action_".concat(card.num)] = function () { return _this.getActionLinesHtml(card.expr.a.slice(3).map(function (action) { return _this.getActionHtml(action); })); };
             }
             // victory points for resources on the card, i.e. resCard/3
             if (String(card.vp).startsWith("resCard")) {
-                var count_1 = (_c = card.vp.split("/")[1]) !== null && _c !== void 0 ? _c : "";
+                var count_1 = (_d = card.vp.split("/")[1]) !== null && _d !== void 0 ? _d : "";
                 renders["customcard_vp_".concat(card.num)] = function () { return "<div class=\"vp_qty\">1/".concat(count_1, "</div>") + _this.getItemHtml("res_".concat(card.holds)); };
             }
         };
-        for (var _e = 0, _f = Object.values(game.gamedatas.token_types); _e < _f.length; _e++) {
-            var card = _f[_e];
+        for (var _f = 0, _g = Object.values(game.gamedatas.token_types); _f < _g.length; _f++) {
+            var card = _g[_f];
             _loop_7(card);
         }
     };
@@ -8056,12 +8059,15 @@ var VenusExpansion = /** @class */ (function () {
     };
     /** Requirements that the common code cannot draw */
     VenusExpansion.getRequirementIcon = function (what) {
+        var _this = this;
         if (what == "v")
             return "%" + this.getItemHtml("venus_scale");
         if (what == "tr" || what == "tagVenus")
             return this.getItemHtml(what);
         if (what == "resFloater")
             return this.getItemHtml("res_Floater");
+        if (/^tag\w+ tag/.test(what))
+            return what.split(" ").map(function (tag) { return _this.getItemHtml(tag); }).join("");
         return undefined;
     };
     VenusExpansion.getRequirementText = function (what, mode) {
@@ -8069,6 +8075,8 @@ var VenusExpansion = /** @class */ (function () {
             return mode == "min" ? _("Requires Venus $v%.") : _("Venus must be $v% or lower.");
         if (what == "tr")
             return _("Requires that you have at least $v TR.");
+        if (what == "tagVenus tagEarth tagJovian")
+            return _("Requires Venus, Earth and Jovian tags.");
         return "";
     };
     /** The cardboard theme has a picture for every card, there are none for Venus yet */

@@ -69,6 +69,8 @@ class VenusExpansion {
 
     for (const card of Object.values<any>(game.gamedatas.token_types)) {
       if (card.deck != "Venus") continue;
+      // one of each tag, only the server needs the expression
+      if (card.pre?.includes("tagWild")) card.expr.pre = [">=", card.pre.match(/tag(?!Wild)\w+/g).join(" "), 0];
       if (card.expr?.a?.[0] == "/" && !renders[`customcard_action_${card.num}`]) {
         renders[`customcard_action_${card.num}`] = () => this.getActionLinesHtml(card.expr.a.slice(3).map((action: any) => this.getActionHtml(action)));
       }
@@ -128,12 +130,14 @@ class VenusExpansion {
     if (what == "v") return "%" + this.getItemHtml("venus_scale");
     if (what == "tr" || what == "tagVenus") return this.getItemHtml(what);
     if (what == "resFloater") return this.getItemHtml("res_Floater");
+    if (/^tag\w+ tag/.test(what)) return what.split(" ").map((tag) => this.getItemHtml(tag)).join("");
     return undefined;
   }
 
   static getRequirementText(what: string, mode: string) {
     if (what == "v") return mode == "min" ? _("Requires Venus $v%.") : _("Venus must be $v% or lower.");
     if (what == "tr") return _("Requires that you have at least $v TR.");
+    if (what == "tagVenus tagEarth tagJovian") return _("Requires Venus, Earth and Jovian tags.");
     return "";
   }
 

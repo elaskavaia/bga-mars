@@ -25,6 +25,8 @@ final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
     private const DUST_SEALS = "card_main_119";
     /** At least 3 science tags */
     private const GENE_REPAIR = "card_main_91";
+    /** A plant, a microbe and an animal tag */
+    private const ADVANCED_ECOSYSTEMS = "card_main_135";
 
     public static function provideGlobalRequirements(): array {
         return [
@@ -66,6 +68,30 @@ final class Campaign_RequirementsTest extends AbstractCampaignTestCase {
 
         $this->setTrackers(["tagWild_" . self::FIRST => 1]);
         $this->assertSame(MA_OK, $this->game->precondition(self::FIRST, self::GENE_REPAIR));
+    }
+
+    public static function provideDifferentTags(): array {
+        return [
+            "one of each" => [["Plant" => 1, "Microbe" => 1, "Animal" => 1], true],
+            "one is missing" => [["Plant" => 1, "Microbe" => 1], false],
+            "the same tag does not count again" => [["Plant" => 3, "Microbe" => 1], false],
+            "a wild tag is one of them" => [["Plant" => 1, "Microbe" => 1, "Wild" => 1], true],
+            "a wild tag is only one of them" => [["Plant" => 1, "Wild" => 1], false],
+            "a wild tag does not help the same tag" => [["Plant" => 5, "Wild" => 1], false],
+            "2 wild tags are two of them" => [["Animal" => 1, "Wild" => 2], true],
+            "only 2 wild tags" => [["Wild" => 2], false],
+            "only 3 wild tags" => [["Wild" => 3], true],
+        ];
+    }
+
+    #[DataProvider("provideDifferentTags")]
+    public function testAdvancedEcosystemsNeedsDifferentTags(array $tags, bool $isMet): void {
+        $this->start(self::INVENTRIX); // it does not bend this
+        $this->setTrackers(["tagWild_" . self::SECOND => 3]);
+        foreach ($tags as $tag => $count) {
+            $this->setTrackers(["tag{$tag}_" . self::FIRST => $count]);
+        }
+        $this->assertSame($isMet ? MA_OK : MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::ADVANCED_ECOSYSTEMS));
     }
 
     public function testSpecialDesignBendsOnlyTheNextCard(): void {

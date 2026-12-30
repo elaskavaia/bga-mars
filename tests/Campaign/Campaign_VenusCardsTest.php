@@ -12,6 +12,8 @@ final class Campaign_VenusCardsTest extends AbstractCampaignTestCase {
     /** Has a Venus tag, its action costs 2 */
     private const FLOATING_HABS = "card_main_225";
     private const MAXWELL_BASE = "card_main_238";
+    /** Needs a Venus, an Earth and a Jovian tag */
+    private const MINING_QUOTA = "card_main_239";
     private const SPONSORED_ACADEMIES = "card_main_247";
     private const FLOATERS_VENUS = "card_main_248";
     private const ANIMALS_VENUS = "card_main_249";
@@ -19,6 +21,15 @@ final class Campaign_VenusCardsTest extends AbstractCampaignTestCase {
     /** Costs 12, and a floater */
     private const STRATOSPHERIC_BIRDS = self::ANIMALS_VENUS;
     private const FLOATERS_NO_VENUS = "card_main_C18";
+
+    public function testWildTagIsOnlyOneOfDifferentTags(): void {
+        $this->start();
+        foreach (["Venus" => 1, "Earth" => 0, "Jovian" => 0, "Wild" => 1] as $tag => $count) $this->setTrackers(["tag{$tag}_" . self::FIRST => $count]);
+        $this->assertSame(MA_ERR_PREREQ, $this->game->precondition(self::FIRST, self::MINING_QUOTA));
+
+        $this->setTrackers(["tagJovian_" . self::FIRST => 1]);
+        $this->assertSame(MA_OK, $this->game->precondition(self::FIRST, self::MINING_QUOTA));
+    }
 
     public function testCometTakesFromPlayerWithVenusTag(): void {
         $this->start();

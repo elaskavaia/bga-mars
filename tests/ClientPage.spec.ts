@@ -229,10 +229,11 @@ describe("Client page", function () {
     });
 
     it("counts Venus tags on both boards of a player", () => {
-      const { player_id } = games.venus("gamedatas");
-      const color = games.venus("gamedatas").gamedatas.players[player_id].color;
-      expect(page.document.querySelector(`#player_tags_${color} #tracker_tagVenus_${color}`).dataset.state).to.equal("0");
-      expect(page.document.querySelector(`#miniboard_tags_${color} #alt_tracker_tagVenus_${color}`).dataset.state).to.equal("0");
+      const { player_id, gamedatas } = games.venus("gamedatas");
+      const color = gamedatas.players[player_id].color;
+      const count = String(gamedatas.tokens[`tracker_tagVenus_${color}`].state);
+      expect(page.document.querySelector(`#player_tags_${color} #tracker_tagVenus_${color}`).dataset.state).to.equal(count);
+      expect(page.document.querySelector(`#miniboard_tags_${color} #alt_tracker_tagVenus_${color}`).dataset.state).to.equal(count);
     });
 
     it("has a 6th milestone and award, with tooltips", () => {
@@ -262,6 +263,7 @@ describe("Client page", function () {
         expect(getPart("card_main_243", ".card_action_icono")).to.contain("tracker_resAsteroid").and.contain("venus_icon");
         expect(getPart("card_main_222", ".card_action_icono")).to.contain("tracker_tagVenus").and.contain("tracker_resFloater").and.contain("tracker_m");
         expect(getPart("card_main_214", ".card_prereq")).to.contain("5").and.contain("tracker_resFloater");
+        expect(getPart("card_main_239", ".card_prereq")).to.match(/tracker_tagVenus.*tracker_tagEarth.*tracker_tagJovian/).and.not.contain("tagWild");
         expect(getPart("card_main_252", ".card_prereq")).to.contain("25").and.contain("tracker_tr");
 
         const cards = Object.keys(game.gamedatas.token_types).filter((id) => /^card_main_2/.test(id) && game.gamedatas.token_types[id].deck == "Venus");
@@ -271,10 +273,17 @@ describe("Client page", function () {
     }
 
     it("explains the requirements of the cards", () => {
-      const getRequirement = (card: string) => page.game.generateCardTooltip(page.game.getTokenDisplayInfo(card));
+      const getRequirement = (card: string) => {
+        const tooltip = page.document.createElement("div");
+        tooltip.innerHTML = page.game.generateCardTooltip(page.game.getTokenDisplayInfo(card));
+        return tooltip.querySelector(".tt_prereq").textContent;
+      };
       expect(getRequirement("card_main_227")).to.contain("Requires Venus 10%.");
+      expect(getRequirement("card_main_239")).to.contain("Requires Venus, Earth and Jovian tags.");
       expect(getRequirement("card_main_243")).to.contain("Venus must be 14% or lower.");
       expect(getRequirement("card_main_252")).to.contain("Requires that you have at least 25 TR.");
+      const cards = Object.values<any>(page.game.gamedatas.token_types).filter(({ deck, pre }) => deck == "Venus" && pre);
+      for (const { key, num } of cards) expect(getRequirement(key ?? `card_main_${num}`), num).to.not.match(/Requires 0|tag[A-Z]/);
     });
 
     it("shows the projects of both expansions in the panel, with cost", () => {
