@@ -62,6 +62,10 @@ Internal record of triaged reports (root cause, fix, test) - never put this deta
 - [ ] **Asteroid Mining Consortium button says "Decrease Titanium Production", without "Any Player" and the gain (seen in a screenshot of BGA #175525).** `getRulesFor` cuts the key at the last `_`, so `npu_Any:pu` finds `op_npu`. Great Escarpment Consortium (`nps_Any:ps`) probably too, not checked. The client test of #175525 expects the wrong label, change it with the fix.
 - [ ] **JS error "Cannot read properties of undefined (reading 'selected')" (no report).** Studio error 925902, table 970769675, on 261228-2027. Probably the custom payment dialog, `custom_pay.selected` in GameXBody.ts. Not investigated.
 - [ ] **Restricted Area on the Hellas south pole with 5 MC left, Mars University triggered, then the 6 MC payment cannot be paid and undo returns to the same place (BGA #264711).** Looks like the south pole family of #171254 and #261172, table 970943194, reported on v261228-2027. Not investigated, no test.
+- [ ] **Blue Colonies cards show code, wrong or missing icons in the synthetic view (BGA #207707, #173849, #170478, #199524).** Fixed in 5e1480e, not deployed yet. Set all four to Fixed after the deploy. #207707 also says that Jovian Lanterns has no VP total in the "Pile Contents" view, not checked.
+- [ ] **Urban Decomposers: code in the tooltip, "requirements not met" icon in the wrong place (BGA #172745).** The tooltip is fixed in aa085f0, not deployed yet. The place of the icon is not investigated.
+- [ ] **Arklight shows no VP total in the synthetic view (BGA #174609).** Not covered by 5e1480e, which is only about project cards. Not investigated.
+- [ ] **Card found by "draw until a tag" stays on the map for the other players (BGA #121470, set to Fixed in April 2024 but it was not).** Fixed in e836cb1, not deployed yet. Checked in Studio with Acquired Space Agency.
 
 ## Triage run log
 
