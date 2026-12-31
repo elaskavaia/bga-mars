@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 (v261231-0249)
+
+- Fixed icons of Colonies cards in synthetic view (#207707, #173849, #170478, #199524)
+- Arklight shows its VP (#174609)
+- Fixed requirement of Urban Decomposers (#172745)
+- Cards revealed by opponents no longer stay on the map (#121470)
+
 ## 2026-12-30 (v261230-1733)
 
 - Awards: players with 0 or less can now place and score, this changes final scores (#220957)
