@@ -54,8 +54,7 @@ describe("Client page", function () {
       for (const id of [token, `alt_${token}`]) {
         const element = page.document.getElementById(id);
         const place = element?.parentElement.closest("[id]:not([id^=gen_id])").id;
-        // known bug: a revealed card stays there when another player takes it
-        if (!place || place == "limbo" || place == "reveal") continue;
+        if (!place || place == "limbo") continue;
         // the server does not notify the state of a funded award or a claimed milestone, nothing on the page uses it
         const state = /^(award|milestone)_/.test(token) ? "" : element.dataset.state;
         result[id] = `${place} state ${state} resources ${getResourceCount(page, token)}`;
@@ -168,6 +167,26 @@ describe("Client page", function () {
       expect(page.errors).to.deep.equal([]);
     });
   });
+
+  for (const viewer of ["player", "spectator"]) {
+    it(`removes a revealed card when another player takes it, seen by a ${viewer}`, async () => {
+      const game = games.base("gamedatas");
+      const page = loadPage(viewer == "spectator" ? { ...game, player_id: 1 } : game);
+      const { document } = page;
+      const { players, token_types } = page.game.gamedatas;
+      const cards = Object.keys(token_types).filter((id) => /^card_main_\d/.test(id) && !document.getElementById(id));
+      for (const { id, color } of Object.values<any>(players)) {
+        const card = cards.pop();
+        const getPlace = () => document.getElementById(card).parentElement.id;
+        const moveTo = (place_id: string) => page.replay([{ type: "tokenMoved", args: { token_id: card, place_id, new_state: 0 } }]);
+        await moveTo("reveal");
+        expect(getPlace()).to.equal("reveal");
+        await moveTo(`hand_${color}`);
+        expect(getPlace()).to.equal(viewer == "player" && id == game.player_id ? `hand_${color}` : "limbo");
+      }
+      expect(page.errors).to.deep.equal([]);
+    });
+  }
 
   it("has icons for the actions and effects of blue Colonies cards, and for the points of all", () => {
     const { document, game } = loadPage({ ...games.colonies("gamedatas"), prefs: {} });

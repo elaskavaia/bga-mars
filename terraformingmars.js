@@ -6131,6 +6131,7 @@ var GameXBody = /** @class */ (function (_super) {
      * @returns
      */
     GameXBody.prototype.getPlaceRedirect = function (tokenInfo) {
+        var _a;
         var result = _super.prototype.getPlaceRedirect.call(this, tokenInfo);
         if (tokenInfo.key.startsWith("tracker") && $(tokenInfo.key)) {
             result.nop = true; // do not relocate or do anyting
@@ -6170,15 +6171,17 @@ var GameXBody = /** @class */ (function (_super) {
             tokenInfo.location.startsWith("draw_") ||
             tokenInfo.location.startsWith("draft_")) {
             var tocolor = getPart(tokenInfo.location, 1);
-            if (tocolor != this.player_color && tocolor != "area") {
-                // this is hidden location
-                result.nop = true;
+            // spectators have the color of the first player
+            if ((this.isSpectator || tocolor != this.player_color) && tocolor != "area") {
+                // this is hidden location, the card may be on the page if it was revealed
+                result.location = "limbo";
+                result.animtime = 0; // nowhere to fly to
             }
         }
         if (!result.location)
             // if failed to find revert to server one
             result.location = tokenInfo.location;
-        result.animtime = this.customAnimation.getWaitDuration(this.defaultAnimationDuration);
+        (_a = result.animtime) !== null && _a !== void 0 ? _a : (result.animtime = this.customAnimation.getWaitDuration(this.defaultAnimationDuration));
         return result;
     };
     GameXBody.prototype.strikeNextAwardMilestoneCost = function (kind) {

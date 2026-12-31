@@ -23,7 +23,7 @@ function fillTemplate(gamedatas, playerId) {
     /<!-- BEGIN player_board -->([\s\S]*?)<!-- END player_board -->/,
     (_match, block) => boards.map((p) => fill(block, { PLAYER_COLOR: p.color, PLAYER_NAME: p.name, PLAYER_ID: p.id })).join("\n")
   );
-  return fill(template, { CURRENT_PLAYER_COLOR: gamedatas.players[playerId].color, PLAYER_NUMBER: boards.length });
+  return fill(template, { CURRENT_PLAYER_COLOR: gamedatas.players[playerId]?.color ?? "ffffff", PLAYER_NUMBER: boards.length });
 }
 
 const getActivePlayers = ({ gamestate }) =>
@@ -316,7 +316,7 @@ function loadPage({ gamedatas, player_id: playerId, prefs = {} }, notifications 
     game_name: "terraformingmars",
     table_id: 1,
     metasiteurl: "https://studio.boardgamearena.com",
-    isSpectator: false,
+    isSpectator: !gamedatas.players[playerId],
     scoreCtrl,
     tooltips: {},
     prefs: withValues("gamepreferences.json", prefs),

@@ -2295,15 +2295,17 @@ awarded.`);
       tokenInfo.location.startsWith("draft_")
     ) {
       const tocolor = getPart(tokenInfo.location, 1);
-      if (tocolor != this.player_color && tocolor != "area") {
-        // this is hidden location
-        result.nop = true;
+      // spectators have the color of the first player
+      if ((this.isSpectator || tocolor != this.player_color) && tocolor != "area") {
+        // this is hidden location, the card may be on the page if it was revealed
+        result.location = "limbo";
+        result.animtime = 0; // nowhere to fly to
       }
     }
     if (!result.location)
       // if failed to find revert to server one
       result.location = tokenInfo.location;
-    result.animtime = this.customAnimation.getWaitDuration(this.defaultAnimationDuration);
+    result.animtime ??= this.customAnimation.getWaitDuration(this.defaultAnimationDuration);
     return result;
   }
 
