@@ -188,14 +188,40 @@ describe("Client page", function () {
     });
   }
 
+  /** The game was played with the cardboard theme, its cards have no icons and texts of their own */
+  const loadDigitalColonies = () => loadPage({ ...games.colonies("gamedatas"), prefs: {} });
+
+  function createCard(page: any, id: string) {
+    page.document.getElementById(id)?.remove();
+    const node = page.game.createDivNode(id, "", "limbo");
+    page.game.syncTokenDisplayInfo(node);
+    return node;
+  }
+
+  it("shows the points only of corporations that score their resources", () => {
+    const page = loadDigitalColonies();
+    const corporations = Object.entries<any>(page.game.gamedatas.token_types).filter(([id]) => /^card_corp_/.test(id));
+    const withPoints = corporations.filter(([, { vp }]) => /^resCard/.test(vp)).map(([id]) => id);
+    expect(withPoints).to.include("card_corp_25");
+    const shown = corporations.map(([id]) => id).filter((id) => createCard(page, id).dataset.show_calc_vp == "1");
+    expect(shown).to.deep.equal(withPoints);
+  });
+
+  it("shows both requirements of Urban Decomposers in one frame", () => {
+    const page = loadDigitalColonies();
+    const requirement = createCard(page, "card_main_C48").querySelector(".card_prereq");
+    expect(requirement.querySelectorAll(".prereq_content")).to.have.lengthOf(1);
+    expect(requirement.querySelectorAll(".colony, .tracker_city")).to.have.lengthOf(2);
+    expect(requirement.textContent.trim()).to.equal("");
+  });
+
   it("has icons for the actions and effects of blue Colonies cards, and for the points of all", () => {
-    const { document, game } = loadPage({ ...games.colonies("gamedatas"), prefs: {} });
+    const page = loadDigitalColonies();
+    const { document, game } = page;
     const cards = Object.keys(game.gamedatas.token_types).filter((id) => /^card_main_C/.test(id));
     expect(cards).to.have.lengthOf(49);
     for (const card of cards) {
-      document.getElementById(card)?.remove();
-      const node = game.createDivNode(card, "", "limbo");
-      game.syncTokenDisplayInfo(node);
+      const node = createCard(page, card);
       const parts = node.dataset.cardType == "2" ? ".card_action_icono, .card_vp" : ".card_vp"; // others show no action
       const icons = Array.from(node.querySelectorAll(parts), (part: HTMLElement) => part.innerHTML).join("");
       expect(icons, card).to.not.match(/undefined|%res%|counter\(/);

@@ -1704,6 +1704,7 @@ awarded.`);
         const card_title = displayInfo.name || "";
 
         const holds = displayInfo.holds || "";
+        if (displayInfo.vp) tokenNode.setAttribute("data-show_calc_vp", "1");
 
         decor.innerHTML = `
                   <div class="card_bg"></div>
@@ -1761,6 +1762,9 @@ awarded.`);
         }
         if (displayInfo.num == 61) {
           parsedPre = '<div class="prereq_content mode_min">' + CustomRenders.parseActionsToHTML("ps") + "</div></div>";
+        }
+        if (displayInfo.num == "C48") {
+          parsedPre = '<div class="prereq_content mode_min">' + CustomRenders.parseActionsToHTML("colony city") + "</div></div>";
         }
         if (displayInfo.num == 135) {
           parsedPre =

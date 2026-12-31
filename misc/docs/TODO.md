@@ -41,6 +41,9 @@ Build passes with 21 warnings; the red-flagged one may become blocking like the 
 ## Client - Digital layout
 
 * Get assets with layout but no language and redo all cards
+* [ ] The tooltip of a card that scores its resources shows an old number of points: it is a copy made when a resource
+  arrives, the points come later with the `scoringTable` notification. `createScoringTableHTML` in GameXBody.ts sets
+  `data-vp` and should update the tooltip too.
 
 ## Client - Cardboard layout
 

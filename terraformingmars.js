@@ -5635,6 +5635,8 @@ var GameXBody = /** @class */ (function (_super) {
                 var card_effect = displayInfo.text_effect || displayInfo.text_action || "";
                 var card_title = displayInfo.name || "";
                 var holds = displayInfo.holds || "";
+                if (displayInfo.vp)
+                    tokenNode.setAttribute("data-show_calc_vp", "1");
                 decor.innerHTML = "\n                  <div class=\"card_bg\"></div>\n                  <div class=\"card_title\">".concat(_(card_title), "</div>\n                  <div class=\"card_initial\">").concat(_(card_initial), "</div>\n                  <div class=\"card_effect\">").concat(_(card_effect), "</div>           \n            ");
                 if (holds) {
                     decor.innerHTML += " <div id=\"resource_holder_".concat(tokenNode.id, "\" class=\"card_resource_holder resource_counter token_img tracker_res tracker_res").concat(holds, "\" data-resource_counter=\"0\"></div>");
@@ -5681,6 +5683,9 @@ var GameXBody = /** @class */ (function (_super) {
                 }
                 if (displayInfo.num == 61) {
                     parsedPre = '<div class="prereq_content mode_min">' + CustomRenders.parseActionsToHTML("ps") + "</div></div>";
+                }
+                if (displayInfo.num == "C48") {
+                    parsedPre = '<div class="prereq_content mode_min">' + CustomRenders.parseActionsToHTML("colony city") + "</div></div>";
                 }
                 if (displayInfo.num == 135) {
                     parsedPre =
