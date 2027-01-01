@@ -380,3 +380,20 @@
   }
 }
 
+// BGA site dark mode sets `html.dark body { color: #e5e7eb }`. The resource counters and the
+// global parameters in the player panels inherit that colour, so they lose the black-on-white-glow
+// look they have in light mode. Pin them to black with the game's own white outline.
+html.dark {
+  .playerboard_own,
+  .playerboard_produce,
+  #player_board_params {
+    color: #000;
+    text-shadow:
+      #fff 0px 0px 2px,
+      #fff 0px 0px 2px,
+      #fff 0px 0px 2px,
+      #fff 0px 0px 2px,
+      #fff 0px 0px 2px,
+      #fff 0px 0px 2px;
+  }
+}

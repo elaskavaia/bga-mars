@@ -2333,3 +2333,16 @@
     transform: translateX(0%);
   }
 }
+
+// BGA site dark mode puts class "dark" on <html> and sets
+// `html.dark #ebd-body { color: var(--palette-bga-gray-950) }` = #e5e7eb (light grey).
+// Card faces keep their light printed backgrounds in both themes, so any card text that
+// inherits its colour turns light-on-light. Pin it to the light-theme text colour.
+html.dark {
+  .card,
+  .card_hovertt,
+  .token_descr,
+  .stack_dd_buttons {
+    color: #0d0d0d;
+  }
+}
